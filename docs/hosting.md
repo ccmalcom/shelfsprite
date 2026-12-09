@@ -129,6 +129,11 @@ The message bodies live in `docs/email-templates/` and are pasted by hand into S
 Email Templates: `invite.html` into **Invite user** and `email-change.html` into **Change email
 address**. The repository copy is the source of truth; after editing one, paste it again. Prettier
 ignores that folder because it wraps Go template actions such as `{{ .Email }}` across lines.
+A saved template can take up to 10 minutes to reach outgoing mail: Supabase Auth caches each
+fetched template for `TemplateMaxAge` (10 minutes) and the dashboard save does not clear it. Wait
+out the cache before deciding a template was rejected. A template is only refused for a Go
+`html/template` parse error (logged as `templatemailer_template_body_parse_error`) or for being
+larger than 1 MB.
 Subjects are set in the same dashboard: "You're invited to ShelfSprite" and "Confirm your
 ShelfSprite email change". The templates load their wordmark from `public/email/lockup.png` at
 `https://shelfsprite.app/email/lockup.png`, so that file must stay at that path.
