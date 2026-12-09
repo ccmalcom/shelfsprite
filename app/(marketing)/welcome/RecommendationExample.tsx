@@ -1,11 +1,13 @@
+import Image from 'next/image';
+
 /**
  * One example recommendation, drawn in the shape of the real swipe card (components/SwipeCard.tsx):
  * a cover, the title and author, a few catalog subjects, and the "Why for you" rationale.
  *
  * A server component with no state, so it is in the prerendered HTML and cannot pop in.
  *
- * The book is real, as every recommendation must be, and the cover is a styled block in the same
- * pattern as the hero's example shelf rather than a cover image. The rationale cites only the books
+ * The book is real, as every recommendation must be, and the cover is its Open Library cover
+ * (cover id 13472608), as the real swipe card would show it. The rationale cites only the books
  * on that example shelf, at the ratings the shelf shows, so the example makes no claim the product
  * would not: reasons are tied to books the reader actually rated.
  */
@@ -14,15 +16,15 @@ export default function RecommendationExample() {
     <figure className="flex flex-col">
       <div className="rounded-2xl border border-border bg-surface p-5 shadow-lg sm:p-6">
         <div className="flex gap-5">
-          <div
-            className="flex h-36 w-24 shrink-0 flex-col justify-between rounded-r-md border-l-4 border-white/10 bg-[#3d4a3a] p-2 shadow-lg sm:h-40 sm:w-28"
+          <Image
+            src="/marketing/rendezvous-with-rama-cover.jpg"
+            alt=""
             aria-hidden="true"
-          >
-            <p className="wrap-break-word font-display text-xs font-bold leading-snug text-white sm:text-[13px]">
-              Rendezvous with Rama
-            </p>
-            <p className="text-[10px] leading-relaxed text-white/80">Arthur C. Clarke</p>
-          </div>
+            width={332}
+            height={500}
+            sizes="112px"
+            className="h-36 w-24 shrink-0 rounded-sm border border-border object-cover shadow-lg sm:h-40 sm:w-28"
+          />
           <div className="flex min-w-0 flex-col gap-3">
             <div>
               <p className="eyebrow mb-2">Recommended for you</p>

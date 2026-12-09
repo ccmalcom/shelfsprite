@@ -57,11 +57,21 @@ marked as already read (with an optional rating and review), or skipped with a r
 has a "more like this" view, and the Discover page takes a plain-language request such as "a quiet
 literary novel like Gilead, but shorter" and returns matching catalog books with reasons.
 
+With ten or more books on your to-read shelf, asking for new books first offers to pick your next
+read from that shelf instead. ShelfSprite ranks the shelf against your profile and explains its top
+three; nothing new can enter that list. The offer can be turned off, and the same pick is always
+available from the To read tab.
+
 ### Library
 
 The library holds four shelves: read, currently reading, to-read and did not finish. Ratings use
 half stars from 0.5 to 5. Each shelf can be searched, sorted and filtered, and unrated books can be
-stepped through one at a time to rate them.
+stepped through one at a time to rate them. Books on the to-read shelf link out to Bookshop.org,
+Amazon and WorldCat, which finds a copy at a nearby library. When the instance has a Bookshop.org
+affiliate ID configured, those Bookshop.org links credit it and the page says so.
+
+ShelfSprite can be installed as an app from the browser: Add to Home Screen on a phone, or the
+install button in a desktop browser's address bar.
 
 ### Movies and TV (ScreenSprite)
 
@@ -181,6 +191,7 @@ Set these in the Vercel project for every environment that should work:
 | `ANTHROPIC_API_KEY`                     | No       | Server-wide fallback for users who have not saved a key                     |
 | `GOOGLE_BOOKS_API_KEY`                  | No       | Google Books key shared by all users                                        |
 | `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET` | No       | Let admins turn in-app feedback into GitHub issues                          |
+| `NEXT_PUBLIC_BOOKSHOP_AFFILIATE_ID`     | No       | Bookshop.org affiliate ID for to-read links, inlined at build time          |
 
 [`docs/hosting.md`](docs/hosting.md) has the complete list, including model overrides, usage
 warnings and feedback settings.
