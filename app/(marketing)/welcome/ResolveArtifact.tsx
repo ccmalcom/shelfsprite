@@ -8,8 +8,9 @@ import Image from 'next/image';
  * `ss-draw` block in globals.css) and the composed state is what renders when no animation
  * runs at all, so this can never ship as an empty frame.
  *
- * The values are the real ones for this book — Open Library resolves Piranesi to a 2020
- * first publication at 245 pages — so the artifact is not making a claim the product would not.
+ * The values are the real ones for this book — Open Library resolves Project Hail Mary to a 2021
+ * first publication at 496 pages (work OL21745884W, cover 11200092) — so the artifact is not
+ * making a claim the product would not.
  */
 
 /** One `label: value` line of the resolved record. */
@@ -36,7 +37,7 @@ export default function ResolveArtifact() {
           <pre className="w-max px-3 py-3 font-mono text-[11px] leading-relaxed text-faint">
             <span className="text-muted">Title,Author,My Rating,Date Read</span>
             {'\n'}
-            Piranesi,Susanna Clarke,5,2024-03-11
+            Project Hail Mary,Andy Weir,5,2024-03-11
           </pre>
         </div>
       </div>
@@ -60,18 +61,20 @@ export default function ResolveArtifact() {
       >
         <div className="flex gap-4">
           <Image
-            src="/marketing/piranesi-cover.jpg"
+            src="/marketing/project-hail-mary-cover.jpg"
             alt=""
             aria-hidden="true"
-            width={200}
-            height={300}
+            width={325}
+            height={500}
             sizes="72px"
             className="h-[108px] w-[72px] shrink-0 rounded-sm border border-border object-cover"
           />
           <div className="flex min-w-0 flex-col gap-1.5">
             <div>
-              <p className="font-display text-lg font-bold leading-tight text-text">Piranesi</p>
-              <p className="text-sm text-muted">Susanna Clarke</p>
+              <p className="font-display text-lg font-bold leading-tight text-text">
+                Project Hail Mary
+              </p>
+              <p className="text-sm text-muted">Andy Weir</p>
             </div>
             <div className="flex items-center gap-2">
               {/* A JSX text node, not a JS string literal: non-ASCII in a .tsx string literal
@@ -85,9 +88,9 @@ export default function ResolveArtifact() {
         </div>
 
         <div className="mt-4 flex flex-col gap-1 border-t border-border pt-3">
-          <Field label="year">2020</Field>
-          <Field label="length">245 pages</Field>
-          <Field label="subjects">fantasy · labyrinths · amnesia</Field>
+          <Field label="year">2021</Field>
+          <Field label="length">496 pages</Field>
+          <Field label="subjects">hard science fiction · astronauts · survival</Field>
           <Field label="match">
             <span className="rounded-sm bg-success-quiet px-1.5 py-0.5 text-success">HIGH</span>
           </Field>

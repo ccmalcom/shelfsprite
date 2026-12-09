@@ -58,3 +58,5 @@ ds-bundle/
 .design-sync-build/ds.css
 node_modules/shelfsprite-frontend
 types/
+
+.directory

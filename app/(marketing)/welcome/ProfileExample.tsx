@@ -23,27 +23,32 @@ const AXES = [
   { name: 'Resonance', letter: 'H', label: 'Heart', left: '30%', width: '20%' },
 ];
 
-const CHIPS = ['Narrators in the dark', 'Worlds as arguments', 'Endings that linger'];
+const CHIPS = [
+  'Science that holds up',
+  'First contact, done carefully',
+  'Crews in over their heads',
+];
 
 const TRAITS = [
   {
     polarity: 'Loves',
     claim:
-      'Narrators who understand less than you do. The gap between what they know and what you know is what keeps you reading.',
-    evidence: 'Piranesi, Never Let Me Go',
+      'Problems solved with real science. The moment the numbers finally work out is what keeps you reading.',
+    evidence: 'Project Hail Mary, Contact',
     confidence: '91%',
   },
   {
     polarity: 'Loves',
-    claim: 'Invented societies that work as arguments rather than scenery.',
-    evidence: 'The Left Hand of Darkness',
+    claim: 'Ordinary crews in over their heads, on a scale that keeps widening.',
+    evidence: 'Leviathan Wakes',
     confidence: '84%',
   },
   {
     polarity: 'Avoids',
-    claim: 'Nostalgia standing in for substance.',
-    evidence: 'three books you rated two stars or lower',
-    confidence: '78%',
+    claim:
+      'Slow, sprawling openings, even in a subgenre you love. If the first chapters do not hook you, you stop.',
+    evidence: 'two space operas you did not finish',
+    confidence: '60%',
   },
 ];
 
