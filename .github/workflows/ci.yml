@@ -25,7 +25,7 @@ env:
   # Matches the development machine. Nothing in the repo pins a Node version on purpose: an
   # .nvmrc would also change the version Vercel builds production with, which is a deployment
   # change and not this gate's business.
-  NODE_VERSION: '22'
+  NODE_VERSION: '24'
 
 jobs:
   verify:

@@ -21,6 +21,13 @@ updates:
     commit-message:
       prefix: chore(deps)
       prefix-development: chore(deps-dev)
+    # @types/node follows the Node major Vercel runs (project setting: 24.x), not the newest
+    # Node. A newer major types APIs production does not have, so raise it by hand when the
+    # Vercel Node version moves, together with NODE_VERSION in ci.yml.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
     groups:
       # Next and React move together and break together. Kept out of the general batch so a
       # failing build gate points at a small, obvious diff.
