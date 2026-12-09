@@ -149,11 +149,12 @@ copy says ScreenSprite; code, routes and keys say `screen`.
   shelf's books at the ratings shown there; `ResolveArtifact` beside it explains catalog matching.
   The public header provides sign-in and a link to the import/enrichment/recommendation
   walkthrough. The two invite forms retain the same endpoint and honeypot behavior.
-  The Library screenshot (`public/marketing/library-reading-room.png`) shows the redesigned
-  Library, captured at **2x** from a 1200px desktop viewport (a 2400px-wide asset). Its
-  `next/image` dimensions match the asset and the figure is capped at 1000px. It uses fictional
-  browser-intercepted API fixtures in an isolated local copy: no real account data, database
-  writes, or paid Claude calls. The profile example is drawn, not screenshotted:
+  The Library screenshot (`public/marketing/library-2026-12.png`) shows the Library, captured at
+  **2x** from a 1200x800 desktop viewport (a 2400x1600 asset) only after every cover image has
+  loaded. Its `next/image` dimensions match the asset and the figure is capped at 1000px. It is
+  taken in local mode against the demo library in `scripts/demo-library.sql`, whose top-rated books
+  match the hero shelf: no real account data and no paid Claude calls. A recapture gets a new file
+  name, because image optimizer caches key on the URL and keep serving the old picture otherwise. The profile example is drawn, not screenshotted:
   `ProfileExample` is a static server component on the shared palette tokens, so it is in the
   prerendered HTML, cannot take a reader's accent hue, and shows short trait chips that never
   truncate. Its archetype and tagline are copied from `lib/server/archetype.ts`; keep them in

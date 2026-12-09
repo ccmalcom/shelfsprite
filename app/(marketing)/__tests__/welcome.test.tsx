@@ -108,13 +108,17 @@ describe('welcome page', () => {
   it('disclaims any affiliation with Goodreads and Amazon', () => {
     render(<WelcomePage />);
     expect(
-      screen.getByText(/not affiliated with, endorsed by, or sponsored by Goodreads or Amazon/i)
+      screen.getByText(
+        /not affiliated with, endorsed by, or sponsored by Goodreads, Amazon, or The StoryGraph/i
+      )
     ).toBeInTheDocument();
   });
 
   it('says a Goodreads account is not required', () => {
     render(<WelcomePage />);
     expect(screen.getByText(/You do not need a Goodreads account/i)).toBeInTheDocument();
+    // The no-export starts the setup screen actually offers.
+    expect(screen.getByText(/paste a list of titles, rate a grid/i)).toBeInTheDocument();
   });
 
   it('puts the footer outside <main> so it keeps the contentinfo landmark', () => {
