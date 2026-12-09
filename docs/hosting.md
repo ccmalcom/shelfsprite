@@ -116,6 +116,23 @@ At the 2026-08-14 retirement capture, `FRONTEND_URL` was absent from Vercel. The
 is recorded in `todo.md`; do not assume an external setting changed merely because the code is
 correct.
 
+### Auth email: Resend SMTP and templates
+
+Supabase Auth sends the invite and change-email messages; there is no email code in the app.
+Since 2026-12-09 it sends through Resend's SMTP (Supabase Auth → SMTP Settings: host
+`smtp.resend.com`, user `resend`, the password is a Resend API key) from a sender on
+`shelfsprite.app`, replacing Supabase's built-in mailer and its low hourly limit. ShelfSprite has
+its own Resend account, separate from any other project's. The domain's DKIM, the `send.` SPF and
+MX records, and a monitoring-only `_dmarc` (`p=none`) live in Vercel DNS.
+
+The message bodies live in `docs/email-templates/` and are pasted by hand into Supabase Auth →
+Email Templates: `invite.html` into **Invite user** and `email-change.html` into **Change email
+address**. The repository copy is the source of truth; after editing one, paste it again. Prettier
+ignores that folder because it wraps Go template actions such as `{{ .Email }}` across lines.
+Subjects are set in the same dashboard: "You're invited to ShelfSprite" and "Confirm your
+ShelfSprite email change". The templates load their wordmark from `public/email/lockup.png` at
+`https://shelfsprite.app/email/lockup.png`, so that file must stay at that path.
+
 ### Rotating ENCRYPTION_KEY
 
 `ENCRYPTION_KEY` encrypts every user's saved Anthropic key (`user_settings.anthropic_api_key_encrypted`).
