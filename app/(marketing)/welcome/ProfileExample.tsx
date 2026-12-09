@@ -45,9 +45,10 @@ const TRAITS = [
   },
   {
     polarity: 'Avoids',
-    claim: 'Nostalgia standing in for substance.',
-    evidence: 'three books you rated two stars or lower',
-    confidence: '78%',
+    claim:
+      'Slow, sprawling openings, even in a subgenre you love. If the first chapters do not hook you, you stop.',
+    evidence: 'two space operas you did not finish',
+    confidence: '60%',
   },
 ];
 
