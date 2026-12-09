@@ -129,6 +129,10 @@ The message bodies live in `docs/email-templates/` and are pasted by hand into S
 Email Templates: `invite.html` into **Invite user** and `email-change.html` into **Change email
 address**. The repository copy is the source of truth; after editing one, paste it again. Prettier
 ignores that folder because it wraps Go template actions such as `{{ .Email }}` across lines.
+Keep the templates body-only, with inline styles and no `<head>`, `<style>` block or HTML
+comments: on 2026-12-09 hosted Supabase silently sent its default invite in place of a full HTML
+document (about 9.6 KB, with Outlook conditional comments) that Go's template parser accepted,
+while a two-line template applied at once. Test any change by sending a real invite.
 Subjects are set in the same dashboard: "You're invited to ShelfSprite" and "Confirm your
 ShelfSprite email change". The templates load their wordmark from `public/email/lockup.png` at
 `https://shelfsprite.app/email/lockup.png`, so that file must stay at that path.
