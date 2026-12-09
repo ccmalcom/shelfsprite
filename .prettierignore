@@ -51,3 +51,6 @@ lib/server/__tests__/fixtures/catalog/
 # ignored -- Prettier has no SQL parser, so it skips them on its own, and the
 # hand-corrected `ALTER COLUMN ... USING` statements must stay reviewable.
 drizzle/meta/
+
+# Supabase email templates: Prettier wraps Go template actions like {{ .Email }} across lines.
+docs/email-templates/
