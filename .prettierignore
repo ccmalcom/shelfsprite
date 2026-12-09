@@ -23,6 +23,7 @@ next-env.d.ts
 # fails the format check on whatever branch picks it up. Machine-written, same
 # as the fixtures below: ignore rather than fight the writer.
 STATE.md
+JOURNAL.md
 
 # Recorded parity fixtures, written by scripts/gen_claude_fixtures.py with
 # json.dumps(indent=1). Prettier wants 2-space, so formatting them is undone by

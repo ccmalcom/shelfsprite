@@ -72,18 +72,18 @@ describe('welcome page', () => {
 
   it('shows an example recommendation whose reason cites books on the example shelf', () => {
     render(<WelcomePage />);
-    const card = screen.getByRole('heading', { name: 'Annihilation' }).closest('figure');
+    const card = screen.getByRole('heading', { name: 'Rendezvous with Rama' }).closest('figure');
     expect(card).not.toBeNull();
-    expect(card).toHaveTextContent('Jeff VanderMeer');
+    expect(card).toHaveTextContent('Arthur C. Clarke');
     expect(card).toHaveTextContent(/Why for you/i);
-    expect(card).toHaveTextContent(/You gave Piranesi and Never Let Me Go five stars/);
+    expect(card).toHaveTextContent(/You gave Contact and Project Hail Mary five stars/);
     expect(card).toHaveTextContent(/example pick/i);
   });
 
   it('puts the real-books claim and the example pick before how it works', () => {
     render(<WelcomePage />);
     const realBooks = screen.getByRole('heading', { name: /The books it recommends exist/i });
-    const example = screen.getByRole('heading', { name: 'Annihilation' });
+    const example = screen.getByRole('heading', { name: 'Rendezvous with Rama' });
     const howItWorks = screen.getByRole('heading', { name: /Start with what you've read/i });
     // DOCUMENT_POSITION_FOLLOWING: the argument node comes after the reference node.
     expect(realBooks.compareDocumentPosition(howItWorks)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
