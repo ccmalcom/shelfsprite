@@ -108,18 +108,19 @@ export default function WelcomePage() {
                 className="my-6 grid grid-cols-3 items-end gap-3"
                 aria-label="An illustrative reading shelf"
               >
-                {/* The ratings are the ones the example recommendation below cites. */}
+                {/* The builder's own favorites. The ratings are the ones the example
+                    recommendation and profile below cite. */}
                 {[
-                  { title: 'Piranesi', author: 'Susanna Clarke', color: 'bg-[#344941]', rating: 5 },
+                  { title: 'Contact', author: 'Carl Sagan', color: 'bg-[#344941]', rating: 5 },
                   {
-                    title: 'The Left Hand of Darkness',
-                    author: 'Ursula K. Le Guin',
+                    title: 'Project Hail Mary',
+                    author: 'Andy Weir',
                     color: 'bg-[#524337]',
-                    rating: 4.5,
+                    rating: 5,
                   },
                   {
-                    title: 'Never Let Me Go',
-                    author: 'Kazuo Ishiguro',
+                    title: 'Leviathan Wakes',
+                    author: 'James S. A. Corey',
                     color: 'bg-[#434052]',
                     rating: 5,
                   },
