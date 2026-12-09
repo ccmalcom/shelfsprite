@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title>You're invited to ShelfSprite</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; supported-color-schemes: dark; }
+      body { margin: 0; padding: 0; }
+      a.button:hover { background-color: #ff9075 !important; }
+      @media (max-width: 480px) {
+        .card { padding: 28px 22px !important; }
+        .headline { font-size: 26px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #191613">
+    <!-- Inbox preview text, hidden in the body. -->
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; color: #191613">Your ShelfSprite account is ready. Choose a password, add some books you have read, and get picks with a reason for each.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#191613" style="background-color: #191613">
+      <tr>
+        <td align="center" style="padding: 40px 16px">
+          <!--[if mso]><table role="presentation" width="560" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px">
+            <!-- Wordmark: one raster lockup so the Bricolage lettering survives clients without web fonts. -->
+            <tr>
+              <td style="padding: 0 4px 20px 4px">
+                <img src="https://shelfsprite.app/email/lockup.png" width="168" height="36" alt="ShelfSprite" style="display: block; border: 0; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 600; color: #f5f0e8" />
+              </td>
+            </tr>
+            <!-- Card -->
+            <tr>
+              <td class="card" bgcolor="#24201c" style="background-color: #24201c; border: 1px solid #3a332d; border-radius: 14px; padding: 36px 36px 32px 36px">
+                <!-- A small shelf: three spines and one lit ember. -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px">
+                  <tr>
+                    <td valign="bottom">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td width="12" height="40" bgcolor="#344941" style="width: 12px; height: 40px; background-color: #344941; border-radius: 2px; font-size: 0; line-height: 0; mso-line-height-rule: exactly">&nbsp;</td>
+                          </tr>
+                        </table>
+                      </td>
+                    <td width="4" style="width: 4px; font-size: 0; line-height: 0">&nbsp;</td>
+                    <td valign="bottom">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td width="14" height="48" bgcolor="#524337" style="width: 14px; height: 48px; background-color: #524337; border-radius: 2px; font-size: 0; line-height: 0; mso-line-height-rule: exactly">&nbsp;</td>
+                          </tr>
+                        </table>
+                      </td>
+                    <td width="4" style="width: 4px; font-size: 0; line-height: 0">&nbsp;</td>
+                    <td valign="bottom">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td width="11" height="36" bgcolor="#434052" style="width: 11px; height: 36px; background-color: #434052; border-radius: 2px; font-size: 0; line-height: 0; mso-line-height-rule: exactly">&nbsp;</td>
+                          </tr>
+                        </table>
+                      </td>
+                    <td width="4" style="width: 4px; font-size: 0; line-height: 0">&nbsp;</td>
+                    <td valign="bottom">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td width="13" height="44" bgcolor="#ff7959" style="width: 13px; height: 44px; background-color: #ff7959; border-radius: 2px; font-size: 0; line-height: 0; mso-line-height-rule: exactly">&nbsp;</td>
+                          </tr>
+                        </table>
+                      </td>
+                  </tr>
+                  <tr>
+                    <td colspan="7" height="2" bgcolor="#3a332d" style="height: 2px; background-color: #3a332d; font-size: 0; line-height: 0; mso-line-height-rule: exactly">&nbsp;</td>
+                  </tr>
+                </table>
+                <h1 class="headline" style="margin: 0 0 14px 0; font-family: 'Bricolage Grotesque', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 30px; line-height: 1.15; font-weight: 600; color: #f5f0e8; letter-spacing: -0.015em">You're invited to ShelfSprite</h1>
+                <p style="margin: 0 0 28px 0; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #b7ab9c">ShelfSprite learns your taste from the books you have rated and recommends real books to read next, with a reason for each one. Your account is ready. It only needs a password.</p>
+                <!-- Button -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td bgcolor="#ff7959" style="border-radius: 8px; background-color: #ff7959; mso-padding-alt: 14px 28px">
+                      <a class="button" href="{{ .ConfirmationURL }}" style="display: inline-block; padding: 14px 28px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 600; line-height: 1; color: #191613; text-decoration: none; border-radius: 8px; background-color: #ff7959">Accept your invite</a>
+                    </td>
+                  </tr>
+                </table>
+                <!-- What happens next -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 32px; border-top: 1px solid #3a332d">
+                  <tr>
+                    <td colspan="2" style="padding-top: 22px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 1.4; color: #f5f0e8">What happens next</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" width="22" style="padding-top: 10px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #ff7959; font-weight: 600">1.</td>
+                    <td valign="top" style="padding-top: 10px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #f5f0e8">Choose a password.</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" width="22" style="padding-top: 6px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #ff7959; font-weight: 600">2.</td>
+                    <td valign="top" style="padding-top: 6px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #f5f0e8">Add books you have read: a Goodreads or StoryGraph export, a pasted list of titles, or a quick grid of well-known books to rate.</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" width="22" style="padding-top: 6px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #ff7959; font-weight: 600">3.</td>
+                    <td valign="top" style="padding-top: 6px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #f5f0e8">ShelfSprite builds your taste profile and starts recommending.</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!-- Fallback link and footer -->
+            <tr>
+              <td style="padding: 24px 4px 0 4px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.6; color: #afa294">
+                If the button does not work, copy this link into your browser. It works once.<br />
+                <a href="{{ .ConfirmationURL }}" style="color: #ff9075; text-decoration: underline; word-break: break-all">{{ .ConfirmationURL }}</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 20px 4px 0 4px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.6; color: #afa294">
+                This invite was sent to {{ .Email }}. If you were not expecting it, you can ignore this email.<br />
+                <a href="https://shelfsprite.app" style="color: #afa294; text-decoration: underline">shelfsprite.app</a>
+              </td>
+            </tr>
+          </table>
+          <!--[if mso]></td></tr></table><![endif]-->
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

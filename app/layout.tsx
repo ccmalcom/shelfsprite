@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
+import { SITE_DESCRIPTION } from '@/lib/siteMeta';
 import { ToastProvider } from '@/components/ui';
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 
@@ -27,8 +28,26 @@ const monoFont = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  // Makes the og:image and twitter:image URLs absolute, which link unfurlers (Slack, Teams,
+  // iMessage) require. The images themselves are app/opengraph-image.png and app/twitter-image.png;
+  // proxy.ts lets every *.png through unauthenticated, so a signed-out unfurler can fetch them.
+  metadataBase: new URL('https://shelfsprite.app'),
   title: 'ShelfSprite',
   description: 'Your personal AI-powered reading engine',
+  // Defined in full here and nowhere else: Next merges metadata shallowly per top-level key, so a
+  // page-level openGraph would replace this one wholesale.
+  openGraph: {
+    type: 'website',
+    siteName: 'ShelfSprite',
+    title: 'ShelfSprite',
+    description: SITE_DESCRIPTION,
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'ShelfSprite',
+    description: SITE_DESCRIPTION,
+  },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },

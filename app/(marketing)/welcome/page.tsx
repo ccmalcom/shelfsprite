@@ -8,6 +8,7 @@ import ResolveArtifact from './ResolveArtifact';
 import RecommendationExample from './RecommendationExample';
 import { AFFILIATE_DISCLOSURE, bookshopAffiliateId } from '@/lib/bookLinks';
 import ProfileExample from './ProfileExample';
+import { SITE_DESCRIPTION } from '@/lib/siteMeta';
 
 /**
  * The public marketing page. Served at / for signed-out visitors through the rewrite in
@@ -16,17 +17,15 @@ import ProfileExample from './ProfileExample';
  *
  * canonical: '/' so crawlers that reach /welcome directly attribute the page to the URL people
  * actually share. The root layout already sets the global title; only the description is
- * overridden here so the tab reads the same everywhere. No Open Graph image: that is a separate
- * design task with its own asset pipeline.
+ * overridden here so the tab reads the same everywhere. The link preview (Open Graph and Twitter
+ * metadata, and the image in app/opengraph-image.png) is set once in the root layout.
  *
  * Never write `text-base` on this page. `base` is a registered COLOR token (@theme in globals.css),
  * and Tailwind resolves the shared `text-*` namespace to textColor over fontSize — so
  * `sm:text-base` silently paints body copy in the page background color. Use an explicit size.
  */
 export const metadata: Metadata = {
-  description:
-    'Import your Goodreads library, get a taste profile built from what you actually rated, ' +
-    'and get recommendations for real books that exist.',
+  description: SITE_DESCRIPTION,
   alternates: { canonical: '/' },
 };
 
@@ -34,7 +33,7 @@ const STEPS = [
   {
     variant: 'analyze' as const,
     title: 'Import',
-    body: 'Bring your Goodreads export, or start small by adding books yourself. Your ratings give ShelfSprite a place to begin.',
+    body: 'Bring a Goodreads or StoryGraph export, paste a list of titles, or rate a grid of well-known books. Your ratings give ShelfSprite a place to begin.',
   },
   {
     variant: 'discover' as const,
@@ -102,24 +101,25 @@ export default function WelcomePage() {
                 />
               </div>
               <p className="mt-6 text-sm leading-relaxed text-muted">
-                The strange worlds. The complicated people. The endings you kept thinking about.
+                The impossible problems. The first contacts. The endings you kept thinking about.
               </p>
               <div
                 className="my-6 grid grid-cols-3 items-end gap-3"
                 aria-label="An illustrative reading shelf"
               >
-                {/* The ratings are the ones the example recommendation below cites. */}
+                {/* The builder's own favorites. The ratings are the ones the example
+                    recommendation and profile below cite. */}
                 {[
-                  { title: 'Piranesi', author: 'Susanna Clarke', color: 'bg-[#344941]', rating: 5 },
+                  { title: 'Contact', author: 'Carl Sagan', color: 'bg-[#344941]', rating: 5 },
                   {
-                    title: 'The Left Hand of Darkness',
-                    author: 'Ursula K. Le Guin',
+                    title: 'Project Hail Mary',
+                    author: 'Andy Weir',
                     color: 'bg-[#524337]',
-                    rating: 4.5,
+                    rating: 5,
                   },
                   {
-                    title: 'Never Let Me Go',
-                    author: 'Kazuo Ishiguro',
+                    title: 'Leviathan Wakes',
+                    author: 'James S. A. Corey',
                     color: 'bg-[#434052]',
                     rating: 5,
                   },
@@ -146,7 +146,8 @@ export default function WelcomePage() {
                   ShelfSprite helps you follow it.
                 </p>
                 <p className="mt-3 text-xs text-muted">
-                  An example shelf with example ratings. Your profile begins with your own books.
+                  Three favorites of the reader who built ShelfSprite. Your profile begins with
+                  yours.
                 </p>
               </div>
             </div>
@@ -210,7 +211,7 @@ export default function WelcomePage() {
           </div>
           <figure className="mx-auto max-w-[1000px]">
             <Image
-              src="/marketing/library-reading-room.png"
+              src="/marketing/library-2026-12.png"
               alt="The ShelfSprite library, listing books with their covers, half-star ratings and shelf counts"
               width={2400}
               height={1600}
@@ -268,9 +269,9 @@ export default function WelcomePage() {
               </p>
               <WaitlistForm />
               <p className="text-xs leading-relaxed text-muted">
-                You do not need a Goodreads account. You can start by adding books yourself or
-                filling in the provided CSV template. ShelfSprite uses your own Anthropic API key
-                for its AI features.
+                You do not need a Goodreads account. You can paste a list of titles, rate a grid of
+                well-known books, or add books one at a time. ShelfSprite uses your own Anthropic
+                API key for its AI features.
               </p>
             </div>
           </div>
@@ -295,8 +296,8 @@ export default function WelcomePage() {
           </div>
           <p className="max-w-3xl">
             ShelfSprite is an independent project. It is not affiliated with, endorsed by, or
-            sponsored by Goodreads or Amazon. Goodreads is a trademark of Amazon.com, Inc. Catalog
-            metadata comes from Open Library and Google Books.
+            sponsored by Goodreads, Amazon, or The StoryGraph. Goodreads is a trademark of
+            Amazon.com, Inc. Catalog metadata comes from Open Library and Google Books.
           </p>
           {bookshopAffiliateId() && <p className="max-w-3xl">{AFFILIATE_DISCLOSURE}</p>}
         </div>
