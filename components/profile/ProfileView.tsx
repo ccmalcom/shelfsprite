@@ -111,8 +111,8 @@ export function ProfileView({ section = 'books' }: { section?: 'books' | 'screen
         title="Your taste profile"
         description={
           screenEnabled
-            ? 'What your books, films and shows have in common, and what makes a story work for you. Keep the parts that ring-3 true. Correct the rest.'
-            : 'What your books have in common, and what makes a story work for you. Keep the parts that ring-3 true. Correct the rest.'
+            ? 'What your books, films and shows have in common, and what makes a story work for you. Keep the parts that ring true. Correct the rest.'
+            : 'What your books have in common, and what makes a story work for you. Keep the parts that ring true. Correct the rest.'
         }
       />
       <div className="space-y-3">
