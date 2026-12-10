@@ -118,7 +118,8 @@ reader and records from the catalog search, and the quick-rate titles are the st
 ### ScreenSprite (movies & TV)
 
 User-facing name ScreenSprite; code, routes and tables say `screen`. Opt-in per user
-(`user_settings.screen_enabled`); design in `docs/superpowers/specs/2026-09-22-screen-media-design.md`.
+(`user_settings.screen_enabled`); its design spec is in the private toolbox repo
+(`docs/superpowers/specs/2026-09-22-screen-media-design.md`).
 
 - `screenSettings.ts` — the opt-in flag (`isScreenEnabled`, `requireScreenEnabled`,
   `setScreenEnabled`). Toggling stamps `screen_toggled_at` and sets a profile rebuild reason.
