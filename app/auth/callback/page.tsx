@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getSupabaseClient } from '@/utils/supabase/client';
 import { parseAuthCallbackHash } from '@/lib/authCallback';
 import { Button, Field, Input, Spinner } from '@/components/ui';
+import { EFFECTIVE_DATE } from '@/lib/legal';
 
 // Landing spot for Supabase invite (and password-recovery) links. Supabase puts the session
 // tokens in the URL *hash* fragment, which never reaches the server — so this must be a plain
@@ -17,12 +18,14 @@ import { Button, Field, Input, Spinner } from '@/components/ui';
 // none) before sending them into the app.
 const SESSION_TIMEOUT_MS = 6000;
 const EXPIRED_MSG = 'This invite link is invalid or has expired. Ask your admin to resend it.';
+const TERMS_MSG = 'Agree to the Terms and Privacy policy to continue.';
 
 export default function AuthCallbackPage() {
   const [phase, setPhase] = useState<'loading' | 'set-password' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -97,11 +100,20 @@ export default function AuthCallbackPage() {
       setErrorMsg("Passwords don't match.");
       return;
     }
+    if (!agreed) {
+      setErrorMsg(TERMS_MSG);
+      return;
+    }
     const supabase = getSupabaseClient();
     if (!supabase) return;
     setSaving(true);
     setErrorMsg(null);
-    const { error } = await supabase.auth.updateUser({ password });
+    // The agreement is kept on the Supabase user (user_metadata), with the version of the
+    // documents agreed to, so there is a record of it without a table of its own.
+    const { error } = await supabase.auth.updateUser({
+      password,
+      data: { terms_accepted_at: new Date().toISOString(), terms_version: EFFECTIVE_DATE },
+    });
     if (error) {
       setErrorMsg(error.message);
       setSaving(false);
@@ -165,6 +177,30 @@ export default function AuthCallbackPage() {
                 />
               )}
             </Field>
+
+            <label className="flex items-start gap-3 text-sm text-muted">
+              <input
+                type="checkbox"
+                required
+                className="mt-1"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  setErrorMsg(null);
+                }}
+              />
+              <span>
+                By setting a password, you agree to the{' '}
+                <a href="/terms" target="_blank" rel="noopener" className="text-accent underline">
+                  Terms
+                </a>{' '}
+                and{' '}
+                <a href="/privacy" target="_blank" rel="noopener" className="text-accent underline">
+                  Privacy policy
+                </a>
+                .
+              </span>
+            </label>
 
             {errorMsg && <p className="text-sm text-danger">{errorMsg}</p>}
 

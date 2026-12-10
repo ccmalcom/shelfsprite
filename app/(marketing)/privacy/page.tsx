@@ -42,7 +42,9 @@ export default function PrivacyPage() {
           <strong className="text-text">Your account.</strong> Your email address, the password you
           choose, and an optional display name. Sign-in is handled by Supabase, which stores the
           password in hashed form; I never see it. ShelfSprite also keeps a record of your invite:
-          your email address, when you were invited, and whether the invite is still active.
+          your email address, when you were invited, and whether the invite is still active. When
+          you set your password, Supabase also records that you agreed to the terms and this policy,
+          and when.
         </p>
         <p>
           <strong className="text-text">Invite requests.</strong> If you ask for an invite on the
