@@ -36,6 +36,8 @@
 
 ## Agent hooks
 
+- `.claude/` and `.codex/` are tracked in the private shelfsprite-toolbox repo, not here (see
+  `scripts/toolbox.sh`). A fresh clone of the public repo has neither.
 - `.claude/settings.json` registers only `post_edit.py` and `on_stop.py`. Shell reads of secrets
   files are guarded by the user-level Claude hook (`guard_env_secrets.py`, maintained in
   `agent-config`), which also blocks `.env.local` and allows existence checks. The project once

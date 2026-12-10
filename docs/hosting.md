@@ -113,7 +113,7 @@ GoTrue falls back to its configured Site URL and invite tokens can land on a pag
 establish the session. Because the app is invite-only, this configuration is load-bearing.
 
 At the 2026-08-14 retirement capture, `FRONTEND_URL` was absent from Vercel. The open remediation
-is recorded in `todo.md`; do not assume an external setting changed merely because the code is
+is recorded in `todo.md` (private toolbox repo); do not assume an external setting changed merely because the code is
 correct.
 
 ### Auth email: Resend SMTP and templates
@@ -280,7 +280,7 @@ was restored to 240 seconds immediately afterward. This proves start→tick cont
 **not** prove tick→tick chaining, because the first tick completed the remaining work. Exercising
 that caveat requires a substantially larger library or a temporary budget near 40 seconds.
 
-The scheduled janitor's first observed run remains an operational follow-up in `todo.md`. Vercel's
+The scheduled janitor's first observed run remains an operational follow-up in `todo.md` (private toolbox repo). Vercel's
 runtime-log retention did not cover the original observation window, so an absent log line was not
 evidence that the cron failed.
 

@@ -17,9 +17,12 @@
  */
 
 export class SupabaseAdminError extends Error {
-  constructor(message: string) {
+  /** GoTrue's HTTP status when it answered with an error; undefined when it was never reached. */
+  readonly status?: number;
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'SupabaseAdminError';
+    this.status = status;
   }
 }
 
@@ -105,7 +108,10 @@ async function request(
       msg = null;
     }
     const detail = msg ? `: ${msg}` : '';
-    throw new SupabaseAdminError(`Supabase admin ${method} ${path} -> ${resp.status}${detail}`);
+    throw new SupabaseAdminError(
+      `Supabase admin ${method} ${path} -> ${resp.status}${detail}`,
+      resp.status
+    );
   }
   return resp;
 }

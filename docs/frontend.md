@@ -60,7 +60,8 @@ sitting unused in the address bar, and the failure is silent: no error, no faile
 
 ## ScreenSprite (movies & TV)
 
-An opt-in section (spec `docs/superpowers/specs/2026-09-22-screen-media-design.md` §7). User-facing
+An opt-in section (spec §7, `docs/superpowers/specs/2026-09-22-screen-media-design.md` in the private
+toolbox repo). User-facing
 copy says ScreenSprite; code, routes and keys say `screen`.
 
 - **Navigation.** `lib/nav.ts#sectionFor(pathname)` derives the section from the URL (`/screen`

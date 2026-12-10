@@ -5,7 +5,7 @@
 import { count, desc, eq } from 'drizzle-orm';
 import { getDb, schema, type Db } from '@/lib/server/db';
 import { tsToIso, utcnowTs } from '@/lib/server/serialize';
-import { deleteUser, inviteUser, listUsers } from '@/lib/server/supabaseAdmin';
+import { deleteUser, inviteUser, listUsers, SupabaseAdminError } from '@/lib/server/supabaseAdmin';
 import { deleteAccountRows } from '@/lib/server/purge';
 import { upsertUserSettings } from '@/lib/server/settings';
 import { encrypt } from '@/lib/server/crypto';
@@ -212,6 +212,40 @@ export async function revokeUser(opts: {
   await purgeImpl(supabaseUserId);
 
   return { supabase_user_id: supabaseUserId, status: 'revoked' };
+}
+
+/**
+ * Permanently delete an account that has no invite row, such as a test account made in the
+ * Supabase dashboard: revokeUser cannot reach it because it looks the account up by its invite.
+ * Deletes the Supabase user, then purges the app data, in that order and for the same reason as
+ * revokeUser. With no invite row there is nowhere to record "already deleted", so a retry after a
+ * purge failure finds the Supabase user gone (404) and carries on to the purge instead of failing.
+ *
+ * Refuses an account that has an invite row (callers revoke those) and the local dev user, which
+ * has no Supabase account. Callers decide who may be deleted; see the admin delete route.
+ */
+export async function deleteUninvitedUser(opts: {
+  supabaseUserId: string;
+}): Promise<{ supabase_user_id: string; status: string }> {
+  const supabaseUserId = opts.supabaseUserId;
+  if (!supabaseUserId || supabaseUserId === 'local') {
+    throw new InviteError('this account cannot be deleted');
+  }
+  const db = getDb();
+  const [row] = await db
+    .select({ id: schema.invites.id })
+    .from(schema.invites)
+    .where(eq(schema.invites.supabaseUserId, supabaseUserId))
+    .limit(1);
+  if (row) throw new InviteError('account has an invite; revoke it instead');
+
+  try {
+    await deleteUserImpl(supabaseUserId);
+  } catch (err) {
+    if (!(err instanceof SupabaseAdminError && err.status === 404)) throw err;
+  }
+  await purgeImpl(supabaseUserId);
+  return { supabase_user_id: supabaseUserId, status: 'deleted' };
 }
 
 /**
