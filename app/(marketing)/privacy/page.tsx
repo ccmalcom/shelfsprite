@@ -30,9 +30,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             In short: ShelfSprite keeps your reading data so it can build your profile and recommend
-            books. It sends that data to Anthropic, using your own API key, because that is how the
-            AI features work. It does not sell your data, show ads, or share your library with other
-            users.
+            books. It sends that data to Anthropic, using the API key saved to your account, because
+            that is how the AI features work. It does not sell your data, show ads, or share your
+            library with other users.
           </p>
         </>
       }
@@ -41,13 +41,15 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-text">Your account.</strong> Your email address, the password you
           choose, and an optional display name. Sign-in is handled by Supabase, which stores the
-          password in hashed form; I never see it.
+          password in hashed form; I never see it. ShelfSprite also keeps a record of your invite:
+          your email address, when you were invited, and whether the invite is still active.
         </p>
         <p>
           <strong className="text-text">Invite requests.</strong> If you ask for an invite on the
           home page, ShelfSprite stores your email address, when you asked, and whether the request
           was approved. To slow down repeated or automated submissions, it also records your IP
-          address with a count of recent requests.
+          address with a count of recent requests. That record is not tied to an account and is not
+          removed on a set schedule.
         </p>
         <p>
           <strong className="text-text">Your reading data.</strong> Whatever you put into
@@ -82,15 +84,17 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-text">Activity log.</strong> ShelfSprite records which actions
           each account takes and when (for example, importing a file, asking for recommendations, or
-          changing a setting), plus a note at most every half hour that you had the app open, so I
+          changing a setting), plus a note roughly every half hour that you had the app open, so I
           can see how the app is used and troubleshoot problems. The log names the action only. It
           does not include book titles, ratings, or the text of your reviews and notes.
         </p>
         <p>
           <strong className="text-text">Technical logs.</strong> Each request to ShelfSprite writes
           a log line with the page or feature requested, whether it succeeded, how long it took, and
-          your account ID. The hosting provider, Vercel, also keeps standard request logs, which
-          include IP addresses and browser details.
+          your account ID. When something fails, the log also holds the technical details of the
+          error. The hosting provider, Vercel, keeps standard request logs, which include IP
+          addresses and browser details, and Supabase keeps sign-in logs, which include IP
+          addresses.
         </p>
         <p>
           <strong className="text-text">Analytics.</strong> The site uses Vercel Web Analytics to
@@ -103,12 +107,13 @@ export default function PrivacyPage() {
         <List>
           <li>Sign-in cookies set by Supabase, which keep you signed in.</li>
           <li>
-            Small preferences in your browser&apos;s local storage, such as how you sorted a shelf
-            and whether you have dismissed a feedback prompt.
+            Small preferences in your browser&apos;s local and session storage, such as how you
+            sorted a shelf and whether a feedback prompt has already been shown or dismissed.
           </li>
           <li>
-            If you install ShelfSprite as an app, a service worker caches the app&apos;s own code
-            and an offline page. It does not cache your library or any of your data.
+            A service worker, which lets ShelfSprite be installed as an app. It is set up when you
+            visit the site and caches the app&apos;s own code and an offline page. It does not cache
+            your library or any of your data.
           </li>
         </List>
         <p>ShelfSprite does not use advertising or cross-site tracking cookies.</p>
@@ -125,6 +130,11 @@ export default function PrivacyPage() {
           I do not sell your data, use it for advertising, or show your library, profile, or reviews
           to other users.
         </p>
+        <p>
+          As the operator, I can see an admin view that lists each account&apos;s email address,
+          when it last signed in, how far it got through setup, counts such as books, ratings, and
+          reviews, its estimated AI cost, and the activity log described above.
+        </p>
       </Section>
 
       <Section title="Services that receive your data">
@@ -140,20 +150,24 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="text-text">Anthropic</strong> runs the AI features. Requests sent to
-            Anthropic contain your books, ratings, reviews, taste profile, standing instructions,
-            and the requests you type, because that is what the profile, recommendations, and
-            explanations are built from. These requests are made with your own API key, so they are
-            handled under your account with Anthropic and its terms and privacy policy.
+            Anthropic contain your books, ratings, reviews, films and shows if you use ScreenSprite,
+            taste profile, standing instructions, and the requests you type, because that is what
+            the profile, recommendations, and explanations are built from. These requests are made
+            with the API key saved to your account, so when that is your own key they are handled
+            under your account with Anthropic and its terms and privacy policy.
           </li>
           <li>
-            <strong className="text-text">Resend</strong> delivers ShelfSprite&apos;s email, such as
-            invitations and sign-in links, and receives mail sent to the contact address below.
+            <strong className="text-text">Resend</strong> delivers ShelfSprite&apos;s email:
+            invitations and confirmations when you change your email address. It also receives mail
+            sent to the contact address below.
           </li>
           <li>
             <strong className="text-text">Open Library and Google Books</strong> receive book
             titles, authors, and ISBNs so ShelfSprite can match your books to catalog records and
             find candidates to recommend. These lookups are made from ShelfSprite&apos;s server and
-            do not include your name, email, or ratings.
+            do not include your name, email, or ratings. Book covers, however, load straight from
+            Open Library and Google Books into your browser, so those sites see your browser&apos;s
+            request, including your IP address.
           </li>
           <li>
             <strong className="text-text">Wikidata, Wikipedia, and TVmaze</strong> receive film and
@@ -180,18 +194,21 @@ export default function PrivacyPage() {
 
       <Section title="How your data is protected">
         <p>
-          Every piece of your data is tied to your account, and the server checks that on every
-          request, so one account cannot read another&apos;s library. The database blocks direct
-          access from outside the app, your API key is encrypted at rest, and the site is served
-          only over HTTPS. No system is perfectly secure, so if you find a security problem, please
-          report it privately to <Contact />.
+          Your library, profile, and everything else you add in the app are tied to your account,
+          and the server checks that on every request, so one account cannot read another&apos;s
+          library. The database blocks direct access from outside the app, your API key is encrypted
+          at rest, and the site is served only over HTTPS. No system is perfectly secure, so if you
+          find a security problem, please report it privately to <Contact />.
         </p>
       </Section>
 
       <Section title="Getting a copy of your data">
         <p>
-          Settings has a backup download as CSV, which ShelfSprite can import again, or as JSON,
-          which is a complete copy of your library and profile.
+          Settings has a backup download as CSV, which ShelfSprite can import again, or as JSON. The
+          JSON file holds your books with their ratings and reviews, your &ldquo;more like
+          this&rdquo; and &ldquo;less like this&rdquo; choices, and, if you use ScreenSprite, your
+          films and shows with their recommendations. It does not include your taste profile, reader
+          type, book recommendations, goals, or standing instructions.
         </p>
       </Section>
 
@@ -200,18 +217,20 @@ export default function PrivacyPage() {
           <strong className="text-text">In the app.</strong> Settings &rsaquo; Danger zone &rsaquo;
           Delete account data permanently removes your books, films and shows, taste profile,
           recommendations, goals, standing instructions, AI usage records, activity log, and your
-          saved API key. Narrower options there clear only your profile, only your books, or only
-          your films and shows.
+          saved API key. Narrower options there clear only your profile, or your books or your films
+          and shows. Clearing books or films and shows also clears your taste profile and your
+          recommendations, because they were built from that library.
         </p>
         <p>
           That button does not close your sign-in account. Your email address and sign-in record
-          stay with Supabase, and feedback you sent stays with it, until you ask me to remove them.
+          stay with Supabase, and your invite record and any feedback you sent stay with
+          ShelfSprite, until you ask me to remove them.
         </p>
         <p>
           <strong className="text-text">By request.</strong> To have your account closed and
-          everything removed, including your sign-in record, feedback, activity log, and any invite
-          request, email <Contact /> from the address on your account. I will complete the request{' '}
-          <Fill value={DELETION_TIMEFRAME} /> and confirm by email.
+          everything removed, including your sign-in record, invite record, feedback, activity log,
+          and any invite request, email <Contact /> from the address on your account. I will
+          complete the request <Fill value={DELETION_TIMEFRAME} /> and confirm by email.
         </p>
         <p>You can also email me to correct something I hold about you, or to ask what I hold.</p>
       </Section>
@@ -226,11 +245,16 @@ export default function PrivacyPage() {
             Invite requests are kept until I remove them. Email me if you would like yours removed.
           </li>
           <li>
+            IP address records used to limit invite requests are not removed on a set schedule.
+          </li>
+          <li>
             ShelfSprite does not make its own backups. The database provider may keep short-term
             backups under its own terms, so deleted data can remain there for a short time before it
             is gone for good.
           </li>
-          <li>Vercel keeps its request logs for a limited period set by its own plan limits.</li>
+          <li>
+            Vercel and Supabase keep their logs for a limited period set by their own plan limits.
+          </li>
         </List>
       </Section>
 

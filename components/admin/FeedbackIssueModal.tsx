@@ -74,7 +74,7 @@ export function FeedbackIssueModal({ item, onClose, onCreated }: Props) {
           Create GitHub issue
         </h2>
 
-        <Field label="Title">
+        <Field label="Title" hint="Public too. It starts with the tester's own words.">
           {(p) => (
             <Input
               {...p}

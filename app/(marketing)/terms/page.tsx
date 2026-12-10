@@ -51,11 +51,12 @@ export default function TermsPage() {
 
       <Section title="Your Anthropic API key and its costs">
         <p>
-          ShelfSprite&apos;s AI features run on an Anthropic API key that you provide. Anthropic
-          bills you directly for that use, and you are responsible for those charges and for
-          following Anthropic&apos;s own terms. The spending total in Settings is an estimate to
-          help you keep track; your Anthropic account is the authoritative record. You can set a
-          spending limit with Anthropic, and you can remove your key from ShelfSprite at any time.
+          ShelfSprite&apos;s AI features run on the Anthropic API key saved to your account, which
+          you provide. Anthropic bills you directly for that use, and you are responsible for those
+          charges and for following Anthropic&apos;s own terms. The spending total in Settings is an
+          estimate to help you keep track; your Anthropic account is the authoritative record. You
+          can set a spending limit with Anthropic, and you can remove your key from ShelfSprite at
+          any time.
         </p>
       </Section>
 
