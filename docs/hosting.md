@@ -204,6 +204,31 @@ If Railway held `false`, leaving it unset in Vercel silently re-enabled targeted
 this question until the old value is independently confirmed or the desired current value is set
 explicitly.
 
+## Closing an account on request
+
+The privacy policy (`/privacy`) promises that an emailed request closes the account and removes
+everything, within the window in `lib/legal.ts`. No single tool does that yet. Revoking the user
+from the admin page deletes the Supabase sign-in user and every row `deleteAccountRows` covers
+(including the activity log), but leaves these behind:
+
+- the `invites` row, with the email, marked revoked;
+- `feedback` and `feedback_prompt_state` rows for the user;
+- any `invite_requests` row for the email;
+- the user's `rate_limits` rows (bucket keys end in `:<user_id>`).
+
+After revoking, remove them by hand, with the user's Supabase `sub` and email:
+
+```sql
+delete from feedback where user_id = :user_id;
+delete from feedback_prompt_state where user_id = :user_id;
+delete from rate_limits where bucket_key like '%:' || :user_id;
+delete from invite_requests where lower(email) = lower(:email);
+delete from invites where lower(email) = lower(:email);
+```
+
+Then confirm by email from the contact address. IP-keyed `invite_request:<ip>` rate-limit rows
+are not linked to an account and are not covered.
+
 ## Vercel cron and enrichment continuation
 
 `vercel.json` registers one cron:

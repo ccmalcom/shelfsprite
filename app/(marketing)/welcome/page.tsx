@@ -8,6 +8,7 @@ import ResolveArtifact from './ResolveArtifact';
 import RecommendationExample from './RecommendationExample';
 import { AFFILIATE_DISCLOSURE, bookshopAffiliateId } from '@/lib/bookLinks';
 import ProfileExample from './ProfileExample';
+import LegalLinks from '@/components/LegalLinks';
 import { SITE_DESCRIPTION } from '@/lib/siteMeta';
 
 /**
@@ -273,6 +274,17 @@ export default function WelcomePage() {
                 well-known books, or add books one at a time. ShelfSprite uses your own Anthropic
                 API key for its AI features.
               </p>
+              <p className="text-xs leading-relaxed text-muted">
+                Your email is used only to reply to your request. See the{' '}
+                <a href="/privacy" className="text-accent underline underline-offset-4">
+                  privacy policy
+                </a>{' '}
+                and{' '}
+                <a href="/terms" className="text-accent underline underline-offset-4">
+                  terms
+                </a>
+                .
+              </p>
             </div>
           </div>
         </section>
@@ -289,6 +301,7 @@ export default function WelcomePage() {
               >
                 Source on GitHub
               </a>
+              <LegalLinks />
               <a href="/login" className="text-accent">
                 Sign in
               </a>
