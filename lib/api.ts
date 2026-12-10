@@ -1070,6 +1070,92 @@ export function listAdminUsage(opts?: {
   return get<AdminUsageList>(`/admin/usage${qs ? `?${qs}` : ''}`);
 }
 
+export interface AdminReaderSetup {
+  signed_in: boolean;
+  api_key: boolean;
+  books: boolean;
+  profile_built: boolean;
+  recommendations: boolean;
+}
+
+export interface AdminReader {
+  user_id: string;
+  email: string | null;
+  status: string | null;
+  is_admin: boolean;
+  invited_at: string | null;
+  joined_at: string | null;
+  last_sign_in_at: string | null;
+  last_active_at: string | null;
+  active_days_7d: number;
+  setup: AdminReaderSetup;
+  counts: {
+    books: number;
+    to_read: number;
+    rated: number;
+    reviews: number;
+    recommendation_runs: number;
+    picks_kept: number;
+    picks_passed: number;
+    picks_already_read: number;
+    goals: number;
+    titles: number;
+    feedback: number;
+    ai_calls: number;
+    ai_cost_usd: number;
+  };
+  actions_30d: Array<{ action: string; label: string; count: number }>;
+}
+
+export interface AdminReadersReport {
+  summary: {
+    readers: number;
+    signed_in: number;
+    active_7d: number;
+    funnel: Record<keyof AdminReaderSetup, number>;
+    actions_7d: Array<{ action: string; label: string; count: number }>;
+    logging_since: string | null;
+    sign_ins_available: boolean;
+  };
+  readers: AdminReader[];
+}
+
+/** Per-reader setup, counts and last activity (admin-only). GET /admin/readers */
+export const getAdminReaders = (): Promise<AdminReadersReport> =>
+  get<AdminReadersReport>('/admin/readers');
+
+export interface AdminActivityEvent {
+  id: number;
+  user_id: string;
+  email: string | null;
+  action: string;
+  label: string;
+  created_at: string | null;
+}
+
+export interface AdminActivityList {
+  events: AdminActivityEvent[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** Reader activity feed, newest first (admin-only). GET /admin/activity */
+export function listAdminActivity(opts?: {
+  limit?: number;
+  offset?: number;
+  userId?: string;
+  includeAdmins?: boolean;
+}): Promise<AdminActivityList> {
+  const params = new URLSearchParams();
+  if (opts?.limit != null) params.set('limit', String(opts.limit));
+  if (opts?.offset != null) params.set('offset', String(opts.offset));
+  if (opts?.userId) params.set('user_id', opts.userId);
+  if (opts?.includeAdmins) params.set('include_admins', '1');
+  const qs = params.toString();
+  return get<AdminActivityList>(`/admin/activity${qs ? `?${qs}` : ''}`);
+}
+
 export interface AdminFeedbackItem {
   id: number;
   user_id: string;
