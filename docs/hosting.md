@@ -138,6 +138,18 @@ Subjects are set in the same dashboard: "You're invited to ShelfSprite" and "Con
 ShelfSprite email change". The templates load their wordmark from `public/email/lockup.png` at
 `https://shelfsprite.app/email/lockup.png`, so that file must stay at that path.
 
+The invite button links to `https://shelfsprite.app/auth/confirm?token_hash={{ .TokenHash }}&type=invite`
+rather than `{{ .ConfirmationURL }}`, because `ConfirmationURL` points at the Supabase project's
+`/auth/v1/verify` address and mail providers flag a link whose domain differs from the sender's.
+The domain is written out instead of `{{ .SiteURL }}` so the link does not depend on the dashboard's
+Site URL setting. `/auth/confirm` verifies nothing on load: it renders a button that posts the token
+hash to `/auth/confirm/verify`, which calls `verifyOtp`, sets the session cookies and redirects to
+`/auth/callback` for the password step. The click is deliberate, because mail security scanners open
+links before the recipient does and would otherwise spend the one-time token. Invites sent with the
+older template still go through Supabase's `/verify` and land on `/auth/callback` with tokens in
+the hash, which keeps working, so `FRONTEND_URL` and the Redirect URLs entry above still matter for
+those and for any recovery link sent from the dashboard.
+
 ### Rotating ENCRYPTION_KEY
 
 `ENCRYPTION_KEY` encrypts every user's saved Anthropic key (`user_settings.anthropic_api_key_encrypted`).
