@@ -337,6 +337,17 @@ are returned or stored.
   a second writer's unique violation into a no-op instead of a distinguishable 500.
 - `supabaseAdmin.ts` — server-only GoTrue admin transport for inviting, listing, and deleting
   users. It uses the Supabase `apikey` header and exposes an injectable fetch seam for tests.
+- `activity.ts` — the content-free reader activity log. `withApi` calls `recordActivity` after
+  every response; it maps a successful signed-in request to an action name through the `ACTIONS`
+  allowlist (keyed `'METHOD /api/route'`) or, failing that, a `visit` written at most once per
+  30 minutes. Rows hold only user id, action name and time, never titles, reviews or search text.
+  The write is scheduled with `after()` and only warns on failure, so logging can never fail a
+  request. Errors, admin routes and account deletion are not logged. `activity_events` rows are
+  removed by the account purge.
+- `adminReaders.ts` — the admin Readers report (`GET /api/admin/readers`): per-reader setup
+  progress, counts and last activity built from invites, the user-owned tables, the activity log
+  and GoTrue sign-in times, plus the paged activity feed (`GET /api/admin/activity`). Admin
+  accounts are left out of the summary and, unless asked for, the feed.
 
 `POST /api/invite-requests` is public (`requireAuth: false`) because its entire audience is signed
 out. Every accepted outcome — new email, duplicate email, honeypot — returns the same

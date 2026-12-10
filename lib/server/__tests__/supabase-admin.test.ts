@@ -158,6 +158,6 @@ describe('supabaseAdmin', () => {
       'https://proj.supabase.co/auth/v1/admin/users?page=2&per_page=200',
     ]);
     expect(out).toHaveLength(201);
-    expect(out[200]).toEqual({ id: 'sb-last', email: 'last@example.com' });
+    expect(out[200]).toEqual({ id: 'sb-last', email: 'last@example.com', last_sign_in_at: null });
   });
 });

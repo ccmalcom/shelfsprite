@@ -692,3 +692,27 @@ export const titleRecommendations = pgTable(
     ),
   ]
 ).enableRLS();
+
+/**
+ * What each reader does in the app, for the admin Readers view. One row per named action
+ * (lib/server/activity.ts), written after the response by withApi, plus at most one `visit`
+ * row per reader every 30 minutes. Hand-added and owned by ShelfSprite alone, like
+ * invite_requests.
+ *
+ * Deliberately content-free: an action name and a time, never a title, review, search term or
+ * request body. Readers are real people the admin knows; this table must not become a reading
+ * log. Tenant-scoped by user_id and cleared by account deletion (purge.ts).
+ */
+export const activityEvents = pgTable(
+  'activity_events',
+  {
+    id: serial().primaryKey().notNull(),
+    userId: varchar('user_id').notNull(),
+    action: varchar().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string' }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ix_activity_events_user_created').on(table.userId, table.createdAt),
+    index('ix_activity_events_created_at').on(table.createdAt),
+  ]
+).enableRLS();

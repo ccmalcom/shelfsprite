@@ -88,6 +88,9 @@ export async function deleteAccountRows(tx: DbTx, userId: string): Promise<Accou
     .delete(schema.userDirective)
     .where(eq(schema.userDirective.userId, userId))
     .returning({ id: schema.userDirective.id });
+  // Not reported: the response keys are pinned Python-parity counts. The admin activity log is
+  // still the reader's data, so account deletion takes it with everything else.
+  await tx.delete(schema.activityEvents).where(eq(schema.activityEvents.userId, userId));
 
   return {
     books_removed,
