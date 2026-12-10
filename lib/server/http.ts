@@ -81,7 +81,7 @@ export function withApi(
       } else if (err instanceof ApiError) {
         response = errorResponse(err.status, err.detail);
       } else {
-        errorForLog = err instanceof Error ? (err.stack ?? err.message) : String(err);
+        errorForLog = describeErrorForLog(err);
         response = errorResponse(500, 'Internal Server Error');
       }
     }
@@ -103,4 +103,31 @@ export function withApi(
     });
     return response;
   };
+}
+
+/**
+ * Formats an unexpected error for the request log, putting the `cause` chain
+ * first. Drizzle wraps driver failures as "Failed query: <sql>" and keeps the
+ * Postgres error (code and message) only on `cause`, so without this the log
+ * shows the SQL but never why it failed.
+ */
+export function describeErrorForLog(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const causes: string[] = [];
+  let cause: unknown = err.cause;
+  for (let depth = 0; cause != null && depth < 3; depth++) {
+    if (cause instanceof Error) {
+      const code = (cause as { code?: unknown }).code;
+      causes.push(
+        `cause: ${cause.name}${code != null ? ` [${String(code)}]` : ''}: ${cause.message}`
+      );
+      cause = cause.cause;
+    } else {
+      causes.push(`cause: ${String(cause)}`);
+      break;
+    }
+  }
+  const head = err.message.split('\n', 1)[0];
+  const body = err.stack ?? err.message;
+  return causes.length ? `${head}\n${causes.join('\n')}\n${body}` : body;
 }
