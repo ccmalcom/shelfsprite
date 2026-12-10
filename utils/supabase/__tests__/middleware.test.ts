@@ -88,6 +88,17 @@ describe('updateSession — signed out', () => {
     expect(res.headers.get('x-middleware-rewrite')).toBeNull();
   });
 
+  it('lets the privacy policy and terms through untouched for signed-out visitors', async () => {
+    signedOut();
+    const { run } = await load(HOSTED);
+    for (const path of ['/privacy', '/terms']) {
+      const res = await run(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+    }
+  });
+
   it('lets /login and /auth through untouched', async () => {
     signedOut();
     const { run } = await load(HOSTED);

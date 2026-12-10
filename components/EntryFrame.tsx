@@ -1,5 +1,6 @@
 import BrandLogo from '@/components/BrandLogo';
 import ShelfSprite from '@/components/ShelfSprite';
+import LegalLinks from '@/components/LegalLinks';
 
 export default function EntryFrame({ children }: { children: React.ReactNode }) {
   return (
@@ -27,9 +28,10 @@ export default function EntryFrame({ children }: { children: React.ReactNode }) 
           {children}
         </div>
       </div>
-      <p className="mx-auto max-w-5xl border-t border-border pt-6 text-xs text-muted">
-        A personal project by Chase Malcom. Made for readers.
-      </p>
+      <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-4 border-t border-border pt-6 text-xs text-muted">
+        <p>A personal project by Chase Malcom. Made for readers.</p>
+        <LegalLinks />
+      </div>
     </main>
   );
 }

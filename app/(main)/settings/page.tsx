@@ -27,6 +27,7 @@ import { Button, Card, Badge, useToast, Field, Input } from '@/components/ui';
 import { getSupabaseClient, authEnabled } from '@/utils/supabase/client';
 import ImportModal from '@/components/ImportModal';
 import ReadingGoalsSettings from '@/components/ReadingGoalsSettings';
+import LegalLinks from '@/components/LegalLinks';
 
 function DangerAction({
   title,
@@ -669,6 +670,8 @@ export default function SettingsPage() {
             />
           </div>
         </section>
+
+        <LegalLinks className="mt-6 justify-center text-xs text-muted" />
       </div>
 
       {showImport && (
