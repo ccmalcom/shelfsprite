@@ -15,10 +15,14 @@ export function defaultIssueTitle(item: AdminFeedbackItem): string {
   return `[feedback] ${(lastSpace > 20 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
+/**
+ * The issue lands on a public tracker, so the draft carries nothing that identifies the tester:
+ * no email and no user ID. The feedback ID is enough to find the sender from the admin page.
+ * The privacy policy promises this; keep the two in step.
+ */
 export function defaultIssueBody(item: AdminFeedbackItem): string {
   const meta = [
     `- **Category:** ${item.category}`,
-    `- **From:** ${item.email ?? item.user_id}`,
     item.page ? `- **Page:** ${item.page}` : null,
     item.trigger ? `- **Trigger:** ${item.trigger}` : null,
     item.app_version ? `- **App version:** ${item.app_version}` : null,
@@ -82,7 +86,10 @@ export function FeedbackIssueModal({ item, onClose, onCreated }: Props) {
           )}
         </Field>
 
-        <Field label="Body">
+        <Field
+          label="Body"
+          hint="The issue is public. Remove any name, email or other detail that identifies the tester."
+        >
           {(p) => (
             <Textarea
               {...p}

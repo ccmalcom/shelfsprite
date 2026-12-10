@@ -1,13 +1,6 @@
 import type { Metadata } from 'next';
 import LegalDocument, { Contact, Fill, List, Section } from '@/components/LegalDocument';
-import {
-  BACKUP_RETENTION,
-  DATA_LOCATION,
-  DELETION_TIMEFRAME,
-  INVITE_REQUEST_RETENTION,
-  MINIMUM_AGE,
-  OPERATOR,
-} from '@/lib/legal';
+import { DATA_LOCATION, DELETION_TIMEFRAME, MINIMUM_AGE, OPERATOR } from '@/lib/legal';
 
 /**
  * The privacy policy for the hosted service at shelfsprite.app.
@@ -230,11 +223,12 @@ export default function PrivacyPage() {
             account.
           </li>
           <li>
-            Invite requests are kept <Fill value={INVITE_REQUEST_RETENTION} />.
+            Invite requests are kept until I remove them. Email me if you would like yours removed.
           </li>
           <li>
-            Deleted data can remain in the database provider&apos;s backups for{' '}
-            <Fill value={BACKUP_RETENTION} /> before it is gone for good.
+            ShelfSprite does not make its own backups. The database provider may keep short-term
+            backups under its own terms, so deleted data can remain there for a short time before it
+            is gone for good.
           </li>
           <li>Vercel keeps its request logs for a limited period set by its own plan limits.</li>
         </List>

@@ -64,8 +64,8 @@ export default function TermsPage() {
           The books, ratings, reviews, notes, and files you add are yours. You give me permission to
           store and process them only as needed to run ShelfSprite for you, including sending them
           to the services listed in the privacy policy. That permission ends when you delete the
-          content or your account, apart from copies that remain in backups for a limited time. Only
-          add content you have the right to use.
+          content or your account, apart from any short-term backups the database provider keeps.
+          Only add content you have the right to use.
         </p>
       </Section>
 
