@@ -30,7 +30,7 @@ dist/
 !.env.example
 
 # TypeScript build cache
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # Node deps / tool caches.
 node_modules/
@@ -46,7 +46,6 @@ app/ui-test/
 .superpowers/
 .vscode/
 .agents/
-# .claude/
 .worktrees/
 
 # design-sync (staged scripts, build output, machine state)
@@ -60,3 +59,25 @@ node_modules/shelfsprite-frontend
 types/
 
 .directory
+
+# Private working files: agent config, design tooling, working notes and internal docs. They are
+# tracked in the private shelfsprite-toolbox repo, which shares this folder through .toolbox.git/
+# (see scripts/toolbox.sh). Keep this list in step with PATHS in that script.
+/.toolbox.git/
+/.claude/
+/.codex/
+/.design-sync/
+/.design-sync-build/
+/.impeccable/
+/skills-lock.json
+/JOURNAL.md
+/STATE.md
+/todo.md
+/docs/superpowers/
+/docs/design-review/
+/docs/design/
+/docs/backlog.md
+/docs/benchmarks.md
+/docs/repo-review-2026-09-01.md
+/docs/2026-09-11-issue-85-price-tracking.md
+/docs/2026-09-23-issue-draft-production-migrate-step.md
