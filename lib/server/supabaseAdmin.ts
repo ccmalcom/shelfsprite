@@ -17,9 +17,12 @@
  */
 
 export class SupabaseAdminError extends Error {
-  constructor(message: string) {
+  /** GoTrue's HTTP status when it answered with an error; undefined when it was never reached. */
+  readonly status?: number;
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'SupabaseAdminError';
+    this.status = status;
   }
 }
 
@@ -105,7 +108,10 @@ async function request(
       msg = null;
     }
     const detail = msg ? `: ${msg}` : '';
-    throw new SupabaseAdminError(`Supabase admin ${method} ${path} -> ${resp.status}${detail}`);
+    throw new SupabaseAdminError(
+      `Supabase admin ${method} ${path} -> ${resp.status}${detail}`,
+      resp.status
+    );
   }
   return resp;
 }
@@ -140,11 +146,16 @@ export async function deleteUser(
   await request('DELETE', `/admin/users/${supabaseUserId}`, null, fetchImpl);
 }
 
+/** A GoTrue user as listUsers reports it. last_sign_in_at is null for a never-used invite. */
+export interface GoTrueUserSummary {
+  id: string | null;
+  email: string | null;
+  last_sign_in_at?: string | null;
+}
+
 /** Port of list_users — every GoTrue user, paged 200 at a time. */
-export async function listUsers(
-  fetchImpl: GoTrueFetch = fetch
-): Promise<Array<{ id: string | null; email: string | null }>> {
-  const users: Array<{ id: string | null; email: string | null }> = [];
+export async function listUsers(fetchImpl: GoTrueFetch = fetch): Promise<GoTrueUserSummary[]> {
+  const users: GoTrueUserSummary[] = [];
   const perPage = 200;
   let page = 1;
   for (;;) {
@@ -154,9 +165,17 @@ export async function listUsers(
       null,
       fetchImpl
     );
-    const data = (await resp.json()) as { users?: Array<{ id?: string; email?: string }> };
+    const data = (await resp.json()) as {
+      users?: Array<{ id?: string; email?: string; last_sign_in_at?: string | null }>;
+    };
     const batch = data.users ?? [];
-    for (const u of batch) users.push({ id: u.id ?? null, email: u.email ?? null });
+    for (const u of batch) {
+      users.push({
+        id: u.id ?? null,
+        email: u.email ?? null,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+      });
+    }
     if (batch.length < perPage) break;
     page += 1;
   }

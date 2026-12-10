@@ -8,6 +8,7 @@ import { getDb } from './db';
 import { isDebugMode } from './config';
 import { logRequest, makeTimer, newRequestId, serverTimingHeader } from './log';
 import { ApiError, errorResponse } from './errors';
+import { recordActivity } from './activity';
 
 export { ApiError, errorResponse };
 
@@ -101,6 +102,8 @@ export function withApi(
       userId: user?.userId,
       error: errorForLog,
     });
+    // Admin Readers view (activity.ts): scheduled after the response, best-effort, content-free.
+    recordActivity({ route, method: req.method, status: response.status, userId: user?.userId });
     return response;
   };
 }

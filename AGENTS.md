@@ -43,8 +43,9 @@ scope them to; they are readable only by admins. Do not "fix" it by adding a `us
 
 See `docs/architecture.md` for the server module map, `docs/frontend.md` for UI and client
 patterns, `docs/hosting.md` for deployment and operational history, and `docs/conventions.md` for
-repository conventions. `docs/superpowers/` is a historical planning archive; do not rewrite it
-to match the current implementation.
+repository conventions. Agent config, design tooling, working notes and the historical planning
+archive (`docs/superpowers/`) live in the private shelfsprite-toolbox repo, checked out into this
+folder by `scripts/toolbox.sh`; do not rewrite that archive to match the current implementation.
 
 ## Load-bearing invariants
 

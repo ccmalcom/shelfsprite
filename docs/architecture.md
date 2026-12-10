@@ -118,7 +118,8 @@ reader and records from the catalog search, and the quick-rate titles are the st
 ### ScreenSprite (movies & TV)
 
 User-facing name ScreenSprite; code, routes and tables say `screen`. Opt-in per user
-(`user_settings.screen_enabled`); design in `docs/superpowers/specs/2026-09-22-screen-media-design.md`.
+(`user_settings.screen_enabled`); its design spec is in the private toolbox repo
+(`docs/superpowers/specs/2026-09-22-screen-media-design.md`).
 
 - `screenSettings.ts` — the opt-in flag (`isScreenEnabled`, `requireScreenEnabled`,
   `setScreenEnabled`). Toggling stamps `screen_toggled_at` and sets a profile rebuild reason.
@@ -337,6 +338,26 @@ are returned or stored.
   a second writer's unique violation into a no-op instead of a distinguishable 500.
 - `supabaseAdmin.ts` — server-only GoTrue admin transport for inviting, listing, and deleting
   users. It uses the Supabase `apikey` header and exposes an injectable fetch seam for tests.
+- `activity.ts` — the content-free reader activity log. `withApi` calls `recordActivity` after
+  every response; it maps a successful signed-in request to an action name through the `ACTIONS`
+  allowlist (keyed `'METHOD /api/route'`) or, failing that, a `visit` written at most once per
+  30 minutes. Rows hold only user id, action name and time, never titles, reviews or search text.
+  The write is scheduled with `after()` and only warns on failure, so logging can never fail a
+  request. Errors, admin routes and account deletion are not logged. `activity_events` rows are
+  removed by the account purge.
+- `adminReaders.ts` — the admin Readers report (`GET /api/admin/readers`): per-reader setup
+  progress, counts and last activity built from invites, the user-owned tables, the activity log
+  and GoTrue sign-in times, plus the paged activity feed (`GET /api/admin/activity`). Admin
+  accounts are left out of the summary and, unless asked for, the feed. An account with no invite
+  row (made in the Supabase dashboard) takes its email from GoTrue, since the app's own tables
+  only hold invited readers' emails. Admins can hide readers such as test accounts
+  (`PUT /api/admin/readers/hidden`): a view filter stored as a JSON array of reader ids under the
+  `admin_hidden_readers` key in `app_config`, so it needed no migration. Hidden readers are left
+  out of the summary and the shared feed, and stay in the list behind "Show hidden".
+  `POST /api/admin/readers/delete` permanently deletes a reader: an invited one through
+  `revokeUser`, an uninvited one through `deleteUninvitedUser` (GoTrue delete, then the account
+  purge; a GoTrue 404 on retry is treated as already deleted). It refuses admin accounts, the
+  caller's own account and unaccepted invites; the page confirms before calling it.
 
 `POST /api/invite-requests` is public (`requireAuth: false`) because its entire audience is signed
 out. Every accepted outcome — new email, duplicate email, honeypot — returns the same

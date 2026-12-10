@@ -5,8 +5,9 @@ import { AuthConfigError, resolveAuthMode } from '@/lib/server/authMode';
 
 // Routes reachable without a session. /welcome is the marketing page: it is also served at / via
 // the rewrite below, but stays directly reachable so it can be seen in local mode, where this
-// middleware no-ops and / renders the dashboard.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/welcome'];
+// middleware no-ops and / renders the dashboard. /privacy and /terms are the legal documents, which
+// people must be able to read before they have an account.
+const PUBLIC_PREFIXES = ['/login', '/auth', '/welcome', '/privacy', '/terms'];
 
 // A configuration fault is a property of the deployment, not of the request, so it is logged once
 // per server instance. The matcher covers nearly every page, so logging per request would turn a

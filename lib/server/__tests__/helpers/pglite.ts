@@ -64,6 +64,12 @@ const SCHEMA_SQL = `
       cost_usd double precision not null,
       created_at timestamp not null default current_timestamp
     );
+    create table activity_events (
+      id serial primary key,
+      user_id text not null,
+      action text not null,
+      created_at timestamp not null default now()
+    );
     create table books (
       id serial primary key,
       user_id text not null default 'local',
