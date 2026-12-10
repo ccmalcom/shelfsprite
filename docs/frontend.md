@@ -26,8 +26,10 @@ public variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLIS
 
 **Auth boundaries do a FULL document load, not client-side nav** (`window.location.assign`): sign-in, sign-out, and destructive clear-library / delete-account actions all hard-reload. The SWR cache + component state (notably `LibraryGate`'s latch) are in-memory and global, so a client-side `router.push` after these leaks previous user's state until a manual refresh. Don't revert these to `router.push`/`replace`. `app/auth/callback` (invite-link landing page — see `docs/hosting.md` Admin console notes) follows the same rule for its post-password-set and error-state navigations.
 
-**Invite/recovery links must land on `/auth/callback`** (the only page that consumes the hash
-tokens and prompts for a password). This requires **both** `FRONTEND_URL` in the Vercel project,
+**Invite/recovery links must land on `/auth/callback`** (the only page that prompts for a
+password; it also consumes hash tokens). Current invite emails reach it through `/auth/confirm`
+(token-hash links on shelfsprite.app; see `docs/hosting.md`, Auth email), which redirects there
+with the session already set. Links in the older implicit-grant form still arrive with the hash. This requires **both** `FRONTEND_URL` in the Vercel project,
 so `supabaseAdmin.ts#inviteUser` sends `redirect_to=<FRONTEND_URL>/auth/callback`, **and** that exact
 URL in the Supabase dashboard's Auth → URL Configuration → **Redirect URLs** allowlist. If either
 is missing, GoTrue falls back to the project Site URL and the tokens arrive in the hash at the bare
@@ -194,6 +196,7 @@ copy says ScreenSprite; code, routes and keys say `screen`.
   "Approaching cap" badge when `usage.warn` is true, and a footnote clarifying it's a
   soft cap for visibility only — recommendations and profiling never stop running.
 - `/admin` — admin console, tabs `users` / `requests` / `usage` / `feedback` / `system`. Only reachable by users in the `ADMIN_EMAILS` allowlist; in local mode all users can access it. The `requests` tab (`components/admin/InviteRequestsTab.tsx`) triages the waitlist: filter by status, then approve (sends the real invite and stamps the row) or decline. It is deliberately unpaginated and carries no count badge on the tab button — volume is expected to be small and no other admin tab has one.
+- `/auth/confirm` — public landing page for token-hash email links (`?token_hash=…&type=invite|recovery`). It never verifies on GET, so a mail scanner opening the link cannot spend the single-use token; its button posts to `/auth/confirm/verify` (a route handler, not under `app/api`), which calls `verifyOtp`, writes the session cookies onto a 303 redirect and sends the browser to `/auth/callback`. A spent or malformed link goes to `/auth/confirm?error=invalid`. Pure parsing lives in `lib/authConfirm.ts`.
 - `/auth/callback` — public (middleware's `PUBLIC_PREFIXES` includes `/auth`) landing page for Supabase invite links. Client-only: parses the session tokens Supabase puts in the URL hash (`lib/authCallback.ts`) and establishes the session via `supabase.auth.setSession(...)`, then prompts the invited user (no password yet) to set one before hard-reloading into `/`. **It must call `setSession` itself and cannot rely on the client auto-detecting the hash:** `@supabase/ssr` hardcodes `flowType: 'pkce'`, and invite/recovery links use the implicit grant (tokens in the hash), which auth-js refuses to auto-consume under PKCE (`_getSessionFromURL` throws "Not a valid PKCE flow url"). `setSession` ignores `flowType` and persists to the same cookie storage so middleware sees the session. `/login` forwards any invite/recovery hash here as a fallback (see Auth section).
 
 `(main)/layout.tsx` mounts `NavBar` + `ReprofileBanner` + `UsageWarningBanner` + `BottomNav` around all application pages and wraps `children` in **`LibraryGate`**. The root `app/layout.tsx` `<body>` carries `suppressHydrationWarning` (browser extensions mutate `<body>` pre-hydration — silences benign attribute mismatches only).
