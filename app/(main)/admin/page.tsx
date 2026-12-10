@@ -17,6 +17,7 @@ import {
 import { Button, Card, Badge, Spinner, useToast, Field, Input } from '@/components/ui';
 import { InviteRequestsTab } from '@/components/admin/InviteRequestsTab';
 import { UsageTab } from '@/components/admin/UsageTab';
+import { ReadersTab } from '@/components/admin/ReadersTab';
 import { FeedbackTab } from '@/components/admin/FeedbackTab';
 import { SystemTab } from '@/components/admin/SystemTab';
 
@@ -41,7 +42,9 @@ export default function AdminPage() {
   const [apiKey, setApiKey] = useState('');
   const [inviting, setInviting] = useState(false);
   const [backfilling, setBackfilling] = useState(false);
-  const [tab, setTab] = useState<'users' | 'requests' | 'usage' | 'feedback' | 'system'>('users');
+  const [tab, setTab] = useState<
+    'users' | 'readers' | 'requests' | 'usage' | 'feedback' | 'system'
+  >('users');
 
   if (meLoading) {
     return (
@@ -112,7 +115,7 @@ export default function AdminPage() {
       </PageHeading>
 
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
-        {(['users', 'requests', 'usage', 'feedback', 'system'] as const).map((t) => (
+        {(['users', 'readers', 'requests', 'usage', 'feedback', 'system'] as const).map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
@@ -212,6 +215,8 @@ export default function AdminPage() {
             </Card>
           </section>
         </>
+      ) : tab === 'readers' ? (
+        <ReadersTab />
       ) : tab === 'requests' ? (
         <InviteRequestsTab />
       ) : tab === 'usage' ? (
