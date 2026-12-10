@@ -79,7 +79,7 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td bgcolor="#ff7959" style="border-radius: 8px; background-color: #ff7959; mso-padding-alt: 14px 28px">
-                      <a class="button" href="{{ .ConfirmationURL }}" style="display: inline-block; padding: 14px 28px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 600; line-height: 1; color: #191613; text-decoration: none; border-radius: 8px; background-color: #ff7959">Accept your invite</a>
+                      <a class="button" href="https://shelfsprite.app/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite" style="display: inline-block; padding: 14px 28px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 600; line-height: 1; color: #191613; text-decoration: none; border-radius: 8px; background-color: #ff7959">Accept your invite</a>
                     </td>
                   </tr>
                 </table>
@@ -107,7 +107,7 @@
             <tr>
               <td style="padding: 24px 4px 0 4px; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.6; color: #afa294">
                 If the button does not work, copy this link into your browser. It works once.<br />
-                <a href="{{ .ConfirmationURL }}" style="color: #ff9075; text-decoration: underline; word-break: break-all">{{ .ConfirmationURL }}</a>
+                <a href="https://shelfsprite.app/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite" style="color: #ff9075; text-decoration: underline; word-break: break-all">https://shelfsprite.app/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite</a>
               </td>
             </tr>
             <tr>
