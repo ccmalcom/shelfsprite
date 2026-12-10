@@ -82,9 +82,9 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-text">Activity log.</strong> ShelfSprite records which actions
           each account takes and when (for example, importing a file, asking for recommendations, or
-          changing a setting), so I can see how the app is used and troubleshoot problems. The log
-          names the action only. It does not include book titles, ratings, or the text of your
-          reviews and notes.
+          changing a setting), plus a note at most every half hour that you had the app open, so I
+          can see how the app is used and troubleshoot problems. The log names the action only. It
+          does not include book titles, ratings, or the text of your reviews and notes.
         </p>
         <p>
           <strong className="text-text">Technical logs.</strong> Each request to ShelfSprite writes
@@ -199,9 +199,9 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-text">In the app.</strong> Settings &rsaquo; Danger zone &rsaquo;
           Delete account data permanently removes your books, films and shows, taste profile,
-          recommendations, goals, standing instructions, AI usage records, and your saved API key.
-          Narrower options there clear only your profile, only your books, or only your films and
-          shows.
+          recommendations, goals, standing instructions, AI usage records, activity log, and your
+          saved API key. Narrower options there clear only your profile, only your books, or only
+          your films and shows.
         </p>
         <p>
           That button does not close your sign-in account. Your email address and sign-in record
