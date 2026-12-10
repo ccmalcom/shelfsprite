@@ -11,7 +11,10 @@ function intParam(raw: string | null, fallback: number, min: number, max: number
   return n;
 }
 
-/** Reader activity feed, newest first. `include_admins=1` adds the admins' own rows. */
+/**
+ * Reader activity feed, newest first. `include_admins=1` adds the admins' own rows and
+ * `include_hidden=1` adds readers hidden from the Readers view.
+ */
 export const GET = withApi(
   '/api/admin/activity',
   async (req, ctx) => {
@@ -20,8 +23,15 @@ export const GET = withApi(
     const offset = intParam(url.searchParams.get('offset'), 0, 0, Number.MAX_SAFE_INTEGER);
     const userId = url.searchParams.get('user_id') || null;
     const includeAdmins = url.searchParams.get('include_admins') === '1';
+    const includeHidden = url.searchParams.get('include_hidden') === '1';
 
-    const { events, total } = await listActivity(getDb(), { userId, includeAdmins, limit, offset });
+    const { events, total } = await listActivity(getDb(), {
+      userId,
+      includeAdmins,
+      includeHidden,
+      limit,
+      offset,
+    });
     ctx.timer.mark('db');
     return Response.json({ events, total, limit, offset });
   },

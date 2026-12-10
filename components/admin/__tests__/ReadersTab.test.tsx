@@ -7,10 +7,14 @@ import type { AdminReader, AdminReadersReport } from '@/lib/api';
 
 const getAdminReaders = jest.fn();
 const listAdminActivity = jest.fn();
+const setAdminReaderHidden = jest.fn();
+const deleteAdminReader = jest.fn();
 
 jest.mock('@/lib/api', () => ({
   getAdminReaders: (...a: unknown[]) => getAdminReaders(...a),
   listAdminActivity: (...a: unknown[]) => listAdminActivity(...a),
+  setAdminReaderHidden: (...a: unknown[]) => setAdminReaderHidden(...a),
+  deleteAdminReader: (...a: unknown[]) => deleteAdminReader(...a),
 }));
 
 // Call the fetcher once per key without involving SWR's shared cache.
@@ -28,7 +32,8 @@ jest.mock('swr', () => {
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(key)]);
-    return { data, isLoading: data === undefined };
+    const mutate = () => fetcher().then((d: unknown) => setData(d));
+    return { data, isLoading: data === undefined, mutate };
   }
   return { __esModule: true, default: useMockSWR };
 });
@@ -62,6 +67,7 @@ const ANA: AdminReader = {
   email: 'ana@example.com',
   status: 'active',
   is_admin: false,
+  hidden: false,
   invited_at: '2026-12-01T10:00:00',
   joined_at: '2026-12-01T11:00:00',
   last_sign_in_at: '2026-12-10T12:00:00',
@@ -80,9 +86,19 @@ const ADMIN: AdminReader = {
   actions_30d: [],
 };
 
+const QA: AdminReader = {
+  ...ANA,
+  user_id: 'sb-qa',
+  email: null,
+  status: null,
+  hidden: true,
+  actions_30d: [],
+};
+
 const REPORT: AdminReadersReport = {
   summary: {
     readers: 1,
+    hidden: 1,
     signed_in: 1,
     active_7d: 1,
     funnel: { signed_in: 1, api_key: 1, books: 1, profile_built: 0, recommendations: 0 },
@@ -90,7 +106,7 @@ const REPORT: AdminReadersReport = {
     logging_since: '2026-12-10T00:00:00',
     sign_ins_available: true,
   },
-  readers: [ADMIN, ANA],
+  readers: [ADMIN, ANA, QA],
 };
 
 beforeEach(() => {
@@ -125,9 +141,9 @@ describe('ReadersTab', () => {
   it('hides admins until asked, then shows them', async () => {
     render(<ReadersTab />);
     await screen.findByText('Active this week');
-    expect(screen.queryByRole('button', { name: /admin@example\.com/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^admin@example\.com/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Include admins'));
-    expect(await screen.findByRole('button', { name: /admin@example\.com/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^admin@example\.com/ })).toBeInTheDocument();
     await waitFor(() =>
       expect(listAdminActivity).toHaveBeenLastCalledWith(
         expect.objectContaining({ includeAdmins: true })
@@ -137,7 +153,7 @@ describe('ReadersTab', () => {
 
   it('expands a reader to counts and filters the feed to them', async () => {
     render(<ReadersTab />);
-    const row = await screen.findByRole('button', { name: /ana@example\.com/ });
+    const row = await screen.findByRole('button', { name: /^ana@example\.com/ });
     fireEvent.click(row);
     expect(screen.getByText('42')).toBeInTheDocument();
     const recent = screen.getByText('Logged actions, last 30 days').parentElement as HTMLElement;
@@ -148,6 +164,72 @@ describe('ReadersTab', () => {
         expect.objectContaining({ userId: 'sb-ana', offset: 0 })
       )
     );
+  });
+});
+
+describe('hiding readers', () => {
+  it('keeps hidden readers out until asked, and asks for their activity too', async () => {
+    render(<ReadersTab />);
+    await screen.findByText('Active this week');
+    expect(screen.queryByRole('button', { name: /^sb-qa/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Show hidden (1)'));
+    expect(await screen.findByRole('button', { name: 'Unhide sb-qa' })).toBeInTheDocument();
+    expect(screen.getByText('hidden')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(listAdminActivity).toHaveBeenLastCalledWith(
+        expect.objectContaining({ includeHidden: true })
+      )
+    );
+  });
+
+  it('hides a reader and reloads the list', async () => {
+    setAdminReaderHidden.mockResolvedValue({ hidden_user_ids: ['sb-ana', 'sb-qa'] });
+    render(<ReadersTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide ana@example.com' }));
+    await waitFor(() => expect(setAdminReaderHidden).toHaveBeenCalledWith('sb-ana', true));
+    await waitFor(() => expect(getAdminReaders).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the error when hiding fails', async () => {
+    setAdminReaderHidden.mockRejectedValue(new Error('server said no'));
+    render(<ReadersTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide ana@example.com' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('server said no');
+  });
+});
+
+describe('deleting readers', () => {
+  it('warns that it is permanent and deletes only after confirming', async () => {
+    deleteAdminReader.mockResolvedValue({ user_id: 'sb-ana', deleted: true });
+    render(<ReadersTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete ana@example.com' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('permanent delete from the database');
+    expect(deleteAdminReader).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    await waitFor(() => expect(deleteAdminReader).toHaveBeenCalledWith('sb-ana'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(getAdminReaders).toHaveBeenCalledTimes(2);
+  });
+
+  it('does nothing when cancelled', async () => {
+    render(<ReadersTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete ana@example.com' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' })
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(deleteAdminReader).not.toHaveBeenCalled();
+  });
+
+  it('offers no delete for admins', async () => {
+    render(<ReadersTab />);
+    await screen.findByText('Active this week');
+    fireEvent.click(screen.getByLabelText('Include admins'));
+    await screen.findByRole('button', { name: /^admin@example\.com/ });
+    expect(
+      screen.queryByRole('button', { name: 'Delete admin@example.com' })
+    ).not.toBeInTheDocument();
   });
 });
 

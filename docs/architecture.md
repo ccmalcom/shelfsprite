@@ -348,7 +348,16 @@ are returned or stored.
 - `adminReaders.ts` — the admin Readers report (`GET /api/admin/readers`): per-reader setup
   progress, counts and last activity built from invites, the user-owned tables, the activity log
   and GoTrue sign-in times, plus the paged activity feed (`GET /api/admin/activity`). Admin
-  accounts are left out of the summary and, unless asked for, the feed.
+  accounts are left out of the summary and, unless asked for, the feed. An account with no invite
+  row (made in the Supabase dashboard) takes its email from GoTrue, since the app's own tables
+  only hold invited readers' emails. Admins can hide readers such as test accounts
+  (`PUT /api/admin/readers/hidden`): a view filter stored as a JSON array of reader ids under the
+  `admin_hidden_readers` key in `app_config`, so it needed no migration. Hidden readers are left
+  out of the summary and the shared feed, and stay in the list behind "Show hidden".
+  `POST /api/admin/readers/delete` permanently deletes a reader: an invited one through
+  `revokeUser`, an uninvited one through `deleteUninvitedUser` (GoTrue delete, then the account
+  purge; a GoTrue 404 on retry is treated as already deleted). It refuses admin accounts, the
+  caller's own account and unaccepted invites; the page confirms before calling it.
 
 `POST /api/invite-requests` is public (`requireAuth: false`) because its entire audience is signed
 out. Every accepted outcome — new email, duplicate email, honeypot — returns the same

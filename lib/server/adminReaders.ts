@@ -22,8 +22,37 @@ import {
 import { schema, type Db } from './db';
 import { isAdminEmail } from './auth';
 import { labelFor, VISIT_ACTION } from './activity';
+import { getConfigValue, setConfigValue } from './config';
 import { round4, tsToIso } from './serialize';
 import { listUsers, type GoTrueUserSummary } from './supabaseAdmin';
+
+/**
+ * app_config key holding the reader ids an admin has hidden from the Readers view (a JSON array
+ * of strings). Hiding is a view filter only: the account, its data and its activity rows are
+ * untouched, and unhiding brings the reader back exactly as before. It lives in app_config, an
+ * existing key/value table, so it needs no migration.
+ */
+export const HIDDEN_READERS_KEY = 'admin_hidden_readers';
+
+/** Reader ids hidden from the Readers view. Anything that is not an array of strings reads as none. */
+export async function getHiddenReaders(db: Db): Promise<Set<string>> {
+  const value = await getConfigValue(db, HIDDEN_READERS_KEY);
+  if (!Array.isArray(value)) return new Set();
+  return new Set(value.filter((v): v is string => typeof v === 'string' && v !== ''));
+}
+
+/**
+ * Hide or unhide one reader; returns the hidden ids afterwards, sorted. A read-then-write, which
+ * is fine for the one or two admins who use this page; the last of two simultaneous clicks wins.
+ */
+export async function setReaderHidden(db: Db, userId: string, hidden: boolean): Promise<string[]> {
+  const ids = await getHiddenReaders(db);
+  if (hidden) ids.add(userId);
+  else ids.delete(userId);
+  const sorted = [...ids].sort();
+  await setConfigValue(db, HIDDEN_READERS_KEY, sorted);
+  return sorted;
+}
 
 export interface ReaderSetup {
   signed_in: boolean;
@@ -54,6 +83,8 @@ export interface AdminReader {
   email: string | null;
   status: string | null;
   is_admin: boolean;
+  /** Hidden from the Readers view by an admin, such as a test account; left out of the summary. */
+  hidden: boolean;
   invited_at: string | null;
   joined_at: string | null;
   last_sign_in_at: string | null;
@@ -67,6 +98,8 @@ export interface AdminReader {
 
 export interface ReadersSummary {
   readers: number;
+  /** Non-admin readers hidden by an admin; not counted in any other summary figure. */
+  hidden: number;
   signed_in: number;
   active_7d: number;
   funnel: Record<keyof ReaderSetup, number>;
@@ -130,6 +163,7 @@ export async function buildReadersReport(
 ): Promise<ReadersReport> {
   const ts7 = daysAgoTs(7, now);
   const ts30 = daysAgoTs(30, now);
+  const hiddenIds = await getHiddenReaders(db);
 
   const invites = await db
     .select()
@@ -258,6 +292,11 @@ export async function buildReadersReport(
       .filter((x) => x.id)
       .map((x) => [x.id as string, isoToNaiveUtc(x.last_sign_in_at)])
   );
+  // Accounts with no invite row (made in the Supabase dashboard rather than invited) have no
+  // email in the app's own tables; GoTrue knows it, so use that rather than showing the bare id.
+  const gotrueEmailBy = new Map(
+    (signIns ?? []).filter((x) => x.id && x.email).map((x) => [x.id as string, x.email as string])
+  );
   const actionsBy = new Map<string, Array<{ action: string; label: string; count: number }>>();
   for (const row of actions30) {
     const list = actionsBy.get(row.userId) ?? [];
@@ -307,7 +346,7 @@ export async function buildReadersReport(
       jobsBy.get(userId)?.at,
       signIn
     );
-    const email = invite?.email ?? null;
+    const email = invite?.email ?? gotrueEmailBy.get(userId) ?? null;
     const counts: ReaderCounts = {
       books: Number(bk?.books ?? 0),
       to_read: Number(bk?.toRead ?? 0),
@@ -329,7 +368,8 @@ export async function buildReadersReport(
       user_id: userId,
       email,
       status: invite?.status ?? null,
-      is_admin: invite === null ? userId === 'local' : isAdminEmail(email),
+      is_admin: userId === 'local' || isAdminEmail(email),
+      hidden: hiddenIds.has(userId),
       invited_at: tsToIso(invite?.createdAt ?? null),
       joined_at: tsToIso(invite?.acceptedAt ?? st?.createdAt ?? null),
       last_sign_in_at: tsToIso(signIn),
@@ -355,7 +395,8 @@ export async function buildReadersReport(
     return (y.invited_at ?? '') < (x.invited_at ?? '') ? -1 : 1;
   });
 
-  const counted = readers.filter((rd) => !rd.is_admin);
+  const counted = readers.filter((rd) => !rd.is_admin && !rd.hidden);
+  const hiddenCount = readers.filter((rd) => !rd.is_admin && rd.hidden).length;
   const countedIds = counted.map((rd) => rd.user_id).filter((id) => !id.startsWith('invite:'));
   const iso7 = tsToIso(ts7) as string;
 
@@ -382,6 +423,7 @@ export async function buildReadersReport(
   return {
     summary: {
       readers: counted.length,
+      hidden: hiddenCount,
       signed_in: funnel.signed_in,
       active_7d: counted.filter((rd) => rd.last_active_at !== null && rd.last_active_at >= iso7)
         .length,
@@ -426,10 +468,19 @@ export interface ActivityFeedItem {
   created_at: string | null;
 }
 
-/** Newest-first activity feed, optionally for one reader. Admins are left out unless asked. */
+/**
+ * Newest-first activity feed, optionally for one reader. Admins and hidden readers are left out
+ * of the shared feed unless asked; asking for one reader by id always shows that reader.
+ */
 export async function listActivity(
   db: Db,
-  opts: { userId?: string | null; includeAdmins?: boolean; limit: number; offset: number }
+  opts: {
+    userId?: string | null;
+    includeAdmins?: boolean;
+    includeHidden?: boolean;
+    limit: number;
+    offset: number;
+  }
 ): Promise<{ events: ActivityFeedItem[]; total: number }> {
   const a = schema.activityEvents;
   const invites = await db
@@ -440,15 +491,23 @@ export async function listActivity(
 
   const filters: SQL[] = [];
   if (opts.userId) filters.push(eq(a.userId, opts.userId));
-  if (!opts.userId && !opts.includeAdmins) {
-    const adminIds = [...emails].filter(([, email]) => isAdminEmail(email)).map(([sid]) => sid);
-    adminIds.push('local');
-    filters.push(
-      sql`${a.userId} not in (${sql.join(
-        adminIds.map((id) => sql`${id}`),
-        sql`, `
-      )})`
-    );
+  if (!opts.userId) {
+    const excluded: string[] = [];
+    if (!opts.includeAdmins) {
+      excluded.push(
+        ...[...emails].filter(([, email]) => isAdminEmail(email)).map(([sid]) => sid),
+        'local'
+      );
+    }
+    if (!opts.includeHidden) excluded.push(...(await getHiddenReaders(db)));
+    if (excluded.length) {
+      filters.push(
+        sql`${a.userId} not in (${sql.join(
+          excluded.map((id) => sql`${id}`),
+          sql`, `
+        )})`
+      );
+    }
   }
   const where = filters.length ? and(...filters) : undefined;
 

@@ -4,13 +4,15 @@ import { useState } from 'react';
 import useSWR from 'swr';
 import { Check, Circle } from 'lucide-react';
 import {
+  deleteAdminReader,
   getAdminReaders,
   listAdminActivity,
+  setAdminReaderHidden,
   type AdminActivityEvent,
   type AdminReader,
   type AdminReaderSetup,
 } from '@/lib/api';
-import { Badge, Card, Field, Spinner } from '@/components/ui';
+import { Badge, Button, Card, Field, Modal, Spinner } from '@/components/ui';
 import { Pagination } from './Pagination';
 
 const PAGE_SIZE = 25;
@@ -55,24 +57,40 @@ function readerName(r: { email: string | null; user_id: string }): string {
 
 export function ReadersTab() {
   const [includeAdmins, setIncludeAdmins] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
   const [feedUser, setFeedUser] = useState('');
   const [offset, setOffset] = useState(0);
 
-  const { data, isLoading } = useSWR('admin-readers', getAdminReaders);
-  const { data: feed, isLoading: feedLoading } = useSWR(
-    ['admin-activity', offset, feedUser, includeAdmins] as const,
-    () =>
-      listAdminActivity({
-        limit: PAGE_SIZE,
-        offset,
-        userId: feedUser || undefined,
-        includeAdmins,
-      })
+  const { data, isLoading, mutate: refreshReaders } = useSWR('admin-readers', getAdminReaders);
+  const {
+    data: feed,
+    isLoading: feedLoading,
+    mutate: refreshFeed,
+  } = useSWR(['admin-activity', offset, feedUser, includeAdmins, showHidden] as const, () =>
+    listAdminActivity({
+      limit: PAGE_SIZE,
+      offset,
+      userId: feedUser || undefined,
+      includeAdmins,
+      includeHidden: showHidden,
+    })
   );
 
   function showFeedFor(userId: string) {
     setFeedUser(userId);
     setOffset(0);
+  }
+
+  async function setHidden(userId: string, hidden: boolean) {
+    await setAdminReaderHidden(userId, hidden);
+    if (hidden && feedUser === userId && !showHidden) setFeedUser('');
+    await Promise.all([refreshReaders(), refreshFeed()]);
+  }
+
+  async function deleteReader(userId: string) {
+    await deleteAdminReader(userId);
+    if (feedUser === userId) setFeedUser('');
+    await Promise.all([refreshReaders(), refreshFeed()]);
   }
 
   if (isLoading || !data) {
@@ -84,7 +102,13 @@ export function ReadersTab() {
   }
 
   const { summary } = data;
-  const readers = data.readers.filter((r) => includeAdmins || !r.is_admin);
+  const readers = data.readers.filter(
+    (r) => (includeAdmins || !r.is_admin) && (showHidden || !r.hidden)
+  );
+  // Feed rows carry an email only from the invite list; fall back to the readers report's.
+  const emailById = new Map(
+    data.readers.filter((r) => r.email).map((r) => [r.user_id, r.email as string])
+  );
 
   return (
     <div className="space-y-6">
@@ -125,32 +149,54 @@ export function ReadersTab() {
           {summary.logging_since
             ? `Actions are logged from ${parseUtc(summary.logging_since).toLocaleDateString()}. Counts and setup come from each reader's saved data.`
             : 'No actions logged yet. Counts and setup come from each reader\u2019s saved data.'}
-          {summary.sign_ins_available ? '' : ' Sign-in times could not be read from Supabase.'} No
-          titles, reviews or searches are shown here.
+          {summary.sign_ins_available ? '' : ' Sign-in times could not be read from Supabase.'}
+          {summary.hidden > 0
+            ? ` ${summary.hidden} hidden reader${summary.hidden !== 1 ? 's are' : ' is'} not counted.`
+            : ''}{' '}
+          No titles, reviews or searches are shown here.
         </p>
       </Card>
 
       <Card className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
           <h2 className="font-display text-lg font-semibold text-text">Each reader</h2>
-          <label className="flex items-center gap-2 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={includeAdmins}
-              onChange={(e) => {
-                setIncludeAdmins(e.target.checked);
-                setOffset(0);
-              }}
-            />
-            Include admins
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={showHidden}
+                onChange={(e) => {
+                  setShowHidden(e.target.checked);
+                  setOffset(0);
+                }}
+              />
+              Show hidden ({summary.hidden})
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={includeAdmins}
+                onChange={(e) => {
+                  setIncludeAdmins(e.target.checked);
+                  setOffset(0);
+                }}
+              />
+              Include admins
+            </label>
+          </div>
         </div>
         {readers.length === 0 ? (
           <p className="p-5 text-sm text-faint">No readers yet.</p>
         ) : (
           <div className="mt-4 divide-y divide-border">
             {readers.map((r) => (
-              <ReaderRow key={r.user_id} reader={r} onShowActivity={showFeedFor} />
+              <ReaderRow
+                key={r.user_id}
+                reader={r}
+                onShowActivity={showFeedFor}
+                onSetHidden={setHidden}
+                onDelete={deleteReader}
+              />
             ))}
           </div>
         )}
@@ -188,7 +234,11 @@ export function ReadersTab() {
         ) : (
           <div className="mt-4 divide-y divide-border">
             {feed.events.map((e) => (
-              <ActivityRow key={e.id} event={e} />
+              <ActivityRow
+                key={e.id}
+                event={e}
+                name={e.email ?? emailById.get(e.user_id) ?? e.user_id}
+              />
             ))}
           </div>
         )}
@@ -218,11 +268,34 @@ function Stat({ label, value }: { label: string; value: number }) {
 function ReaderRow({
   reader,
   onShowActivity,
+  onSetHidden,
+  onDelete,
 }: {
   reader: AdminReader;
   onShowActivity: (userId: string) => void;
+  onSetHidden: (userId: string, hidden: boolean) => Promise<void>;
+  onDelete: (userId: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Only a real account can be deleted; an unaccepted invite has none, and admins are kept.
+  const canDelete =
+    !reader.is_admin && reader.user_id !== 'local' && !reader.user_id.startsWith('invite:');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggleHidden() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onSetHidden(reader.user_id, !reader.hidden);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save that change.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const c = reader.counts;
   const canFilter = !reader.user_id.startsWith('invite:');
 
@@ -250,6 +323,7 @@ function ReaderRow({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {reader.hidden ? <Badge variant="default">hidden</Badge> : null}
           {reader.is_admin ? <Badge variant="accent">admin</Badge> : null}
           {reader.status ? (
             <Badge variant={STATUS_VARIANT[reader.status] ?? 'default'}>{reader.status}</Badge>
@@ -257,28 +331,66 @@ function ReaderRow({
         </div>
       </button>
 
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1" aria-label="Setup progress">
-        {SETUP_STEPS.map((step) => {
-          const done = reader.setup[step.key];
-          return (
-            <li
-              key={step.key}
-              className={[
-                'flex items-center gap-1 text-xs',
-                done ? 'text-success' : 'text-faint',
-              ].join(' ')}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Setup progress">
+          {SETUP_STEPS.map((step) => {
+            const done = reader.setup[step.key];
+            return (
+              <li
+                key={step.key}
+                className={[
+                  'flex items-center gap-1 text-xs',
+                  done ? 'text-success' : 'text-faint',
+                ].join(' ')}
+              >
+                {done ? (
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Circle className="h-3 w-3" aria-hidden="true" />
+                )}
+                {step.label}
+                <span className="sr-only">{done ? ' done' : ' not yet'}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void toggleHidden()}
+            aria-label={`${reader.hidden ? 'Unhide' : 'Hide'} ${readerName(reader)}`}
+          >
+            {reader.hidden ? 'Unhide' : 'Hide'}
+          </Button>
+          {canDelete ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-danger hover:text-danger"
+              disabled={busy}
+              onClick={() => setConfirmingDelete(true)}
+              aria-label={`Delete ${readerName(reader)}`}
             >
-              {done ? (
-                <Check className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Circle className="h-3 w-3" aria-hidden="true" />
-              )}
-              {step.label}
-              <span className="sr-only">{done ? ' done' : ' not yet'}</span>
-            </li>
-          );
-        })}
-      </ul>
+              Delete
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {confirmingDelete ? (
+        <DeleteReaderModal
+          reader={reader}
+          onClose={() => setConfirmingDelete(false)}
+          onConfirm={() => onDelete(reader.user_id)}
+        />
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
 
       {open ? (
         <div className="mt-4 space-y-4">
@@ -331,6 +443,71 @@ function ReaderRow({
   );
 }
 
+function DeleteReaderModal({
+  reader,
+  onClose,
+  onConfirm,
+}: {
+  reader: AdminReader;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete this reader.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      labelId={`delete-reader-${reader.user_id}`}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      className="fade-in w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+    >
+      <h2
+        id={`delete-reader-${reader.user_id}`}
+        className="font-display text-lg font-semibold text-text"
+      >
+        Permanently delete {readerName(reader)}?
+      </h2>
+      <p className="mt-3 text-sm text-text">
+        This is a permanent delete from the database. It removes the Supabase account and all of
+        this reader&rsquo;s data: books, ratings, reviews, profile, recommendations, settings and
+        activity. It can&rsquo;t be undone.
+      </p>
+      {reader.status ? (
+        <p className="mt-2 text-sm text-muted">
+          This reader was invited, so the invite will show as revoked on the Users tab.
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="danger" size="sm" loading={busy} onClick={() => void confirm()}>
+          Delete permanently
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 function Count({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="flex justify-between gap-2">
@@ -340,12 +517,12 @@ function Count({ label, value }: { label: string; value: number | string }) {
   );
 }
 
-function ActivityRow({ event }: { event: AdminActivityEvent }) {
+function ActivityRow({ event, name }: { event: AdminActivityEvent; name: string }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm text-text">{event.label}</p>
-        <p className="truncate text-xs text-faint">{readerName(event)}</p>
+        <p className="truncate text-xs text-faint">{name}</p>
       </div>
       <span className="shrink-0 text-xs text-muted" title={fullTime(event.created_at)}>
         {timeAgo(event.created_at)}
