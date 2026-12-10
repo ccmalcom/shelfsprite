@@ -1083,6 +1083,7 @@ export interface AdminReader {
   email: string | null;
   status: string | null;
   is_admin: boolean;
+  hidden: boolean;
   invited_at: string | null;
   joined_at: string | null;
   last_sign_in_at: string | null;
@@ -1110,6 +1111,7 @@ export interface AdminReader {
 export interface AdminReadersReport {
   summary: {
     readers: number;
+    hidden: number;
     signed_in: number;
     active_7d: number;
     funnel: Record<keyof AdminReaderSetup, number>;
@@ -1123,6 +1125,20 @@ export interface AdminReadersReport {
 /** Per-reader setup, counts and last activity (admin-only). GET /admin/readers */
 export const getAdminReaders = (): Promise<AdminReadersReport> =>
   get<AdminReadersReport>('/admin/readers');
+
+/**
+ * Permanently delete a reader's account and all their data (admin-only). Invited readers are
+ * revoked; accounts with no invite are deleted directly. POST /admin/readers/delete
+ */
+export const deleteAdminReader = (userId: string): Promise<{ user_id: string; deleted: boolean }> =>
+  post<{ user_id: string; deleted: boolean }>('/admin/readers/delete', { user_id: userId });
+
+/** Hide or unhide a reader in the Readers view (admin-only). PUT /admin/readers/hidden */
+export const setAdminReaderHidden = (
+  userId: string,
+  hidden: boolean
+): Promise<{ hidden_user_ids: string[] }> =>
+  put<{ hidden_user_ids: string[] }>('/admin/readers/hidden', { user_id: userId, hidden });
 
 export interface AdminActivityEvent {
   id: number;
@@ -1146,12 +1162,14 @@ export function listAdminActivity(opts?: {
   offset?: number;
   userId?: string;
   includeAdmins?: boolean;
+  includeHidden?: boolean;
 }): Promise<AdminActivityList> {
   const params = new URLSearchParams();
   if (opts?.limit != null) params.set('limit', String(opts.limit));
   if (opts?.offset != null) params.set('offset', String(opts.offset));
   if (opts?.userId) params.set('user_id', opts.userId);
   if (opts?.includeAdmins) params.set('include_admins', '1');
+  if (opts?.includeHidden) params.set('include_hidden', '1');
   const qs = params.toString();
   return get<AdminActivityList>(`/admin/activity${qs ? `?${qs}` : ''}`);
 }
