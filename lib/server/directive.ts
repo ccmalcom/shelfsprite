@@ -95,5 +95,12 @@ export function cleanDirectiveConstraints(raw: unknown): Record<string, unknown>
   );
   if (preferAuthors.length) out.prefer_authors = preferAuthors;
 
+  // The recommendation mix (#192, recMix.ts). Only non-default values are stored, so a
+  // missing key reads as "balanced" / "continue series", like every record saved before.
+  if (r.author_variety === 'familiar' || r.author_variety === 'new') {
+    out.author_variety = r.author_variety;
+  }
+  if (r.continue_series === false) out.continue_series = false;
+
   return out;
 }

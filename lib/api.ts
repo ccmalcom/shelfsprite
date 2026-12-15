@@ -840,7 +840,14 @@ export interface DirectiveConstraints {
   exclude_authors?: string[];
   prefer_subjects?: string[];
   prefer_authors?: string[];
+  /** Recommendation mix (#192). Stored only off the default: absent means "balanced". */
+  author_variety?: AuthorVariety;
+  /** Absent means true; only `false` is stored. */
+  continue_series?: boolean;
 }
+
+/** How far book picks lean toward authors already on the reader's shelf. */
+export type AuthorVariety = 'familiar' | 'balanced' | 'new';
 
 /** Mirror of lib/server/directive.ts's cap. DUPLICATED ON PURPOSE: a client
  *  component that imports lib/server/** drags drizzle into the browser bundle. */

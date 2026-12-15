@@ -13,7 +13,7 @@
  * either, so the observable behavior matches.
  */
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, max } from 'drizzle-orm';
 import { trackedToolCall } from './anthropic';
 import type { Candidate } from './catalog';
 import { toolInput, type ClaudeClient } from './claude';
@@ -48,8 +48,12 @@ import {
   applyDirectiveConstraints,
   capDeckLibraryAuthors,
   dedupKey,
+  deprioritizeRecentAuthors,
   isNonNovelCompanion,
+  onlySeriesStarts,
 } from './recFilters';
+import { surname } from './dedup';
+import { authorVarietyKnobs, readRecMix, RECENT_DECKS, type AuthorVarietyKnobs } from './recMix';
 import {
   buildRerankPrompt,
   buildSeedPrompt,
@@ -108,6 +112,36 @@ async function excludeUnswipedPicks(db: Db, userId: string, signal: RecSignal): 
     signal.library_titles.push(r.title);
     if (r.isbn13) signal.library_isbns.add(r.isbn13);
   }
+}
+
+/**
+ * Author surnames from the reader's last `decks` runs, for "Mostly new authors" (#192).
+ * Every served pick counts, whatever the reader did with it: the point is a deck of
+ * names they have not just seen.
+ */
+async function recentDeckAuthors(db: Db, userId: string, decks: number): Promise<Set<string>> {
+  const lastServed = max(schema.recommendations.createdAt);
+  const runs = await db
+    .select({ runId: schema.recommendations.runId, last: lastServed })
+    .from(schema.recommendations)
+    .where(eq(schema.recommendations.userId, userId))
+    .groupBy(schema.recommendations.runId)
+    .orderBy(desc(lastServed))
+    .limit(decks);
+  const latest = runs.map((r) => r.runId);
+  const out = new Set<string>();
+  if (!latest.length) return out;
+  const rows = await db
+    .select({ author: schema.recommendations.author })
+    .from(schema.recommendations)
+    .where(
+      and(eq(schema.recommendations.userId, userId), inArray(schema.recommendations.runId, latest))
+    );
+  for (const r of rows) {
+    const a = surname(r.author ?? null);
+    if (a) out.add(a);
+  }
+  return out;
 }
 
 interface RankedCandidate extends AssembledCandidate {
@@ -191,10 +225,18 @@ export async function runRecommend(
   // author caps need the surname()-keyed set.
   const preferences = readPreferences(directiveConstraints);
   const preferredSurnames = preferredAuthorSurnames(preferences.prefer_authors);
+  // The reader's recommendation mix (#192). Balanced + continue series is today's behavior.
+  const mix = readRecMix(directiveConstraints);
+  const knobs = authorVarietyKnobs(mix.author_variety);
 
   const coldStart = isColdStart(signal);
+  // "Mostly new authors" leaves the reader's most-read authors out of the searches; a
+  // favorite author is still searched (metadataPool merges favorites in first).
+  const poolSignal = knobs.searchLibraryAuthors
+    ? signal
+    : { top_subjects: signal.top_subjects, top_authors: [] };
   const metaPool = dropCompanionsForFiction(
-    useMetadata ? await metadataPool(db, signal, PER_QUERY, coldStart, preferences) : [],
+    useMetadata ? await metadataPool(db, poolSignal, PER_QUERY, coldStart, preferences) : [],
     signal
   );
 
@@ -220,10 +262,28 @@ export async function runRecommend(
     [metaPool, seedEntries],
     signal.genre_suppression.suppressed
   );
-  let candidates = assemble(metaKept, seedKept, signal, MAX_CANDIDATES, preferredSurnames);
+  let candidates = assemble(
+    metaKept,
+    seedKept,
+    signal,
+    MAX_CANDIDATES,
+    preferredSurnames,
+    new Set(),
+    knobs
+  );
   candidates = applyDirectiveConstraints(candidates, directiveConstraints);
   await fillOlDescriptions(db, candidates);
   candidates = dropUnstartedLaterSeries(candidates, signal.library_authors);
+  if (!mix.continue_series) candidates = onlySeriesStarts(candidates);
+  if (knobs.skipRecentAuthors) {
+    // Twice the deck, so the reranker still has a real choice when few fresh names exist.
+    candidates = deprioritizeRecentAuthors(
+      candidates,
+      await recentDeckAuthors(db, userId, RECENT_DECKS),
+      n * 2,
+      preferredSurnames
+    );
+  }
 
   if (candidates.length === 0) {
     return {
@@ -243,7 +303,8 @@ export async function runRecommend(
     signal,
     userId,
     n,
-    preferredSurnames
+    preferredSurnames,
+    knobs
   );
 
   // A rerank that survives none of its own citations must not mint a run. An empty
@@ -433,7 +494,8 @@ async function claudeRerank(
   signal: RecSignal,
   userId: string,
   n: number,
-  preferredSurnames: Set<string>
+  preferredSurnames: Set<string>,
+  knobs: AuthorVarietyKnobs
 ): Promise<{ picks: RankedCandidate[]; heldBack: number }> {
   const validTraitIds = new Set(signal.traits.map((t) => t.id));
   const validBookIds = new Set(signal.loved.map((b) => b.id));
@@ -514,7 +576,8 @@ async function claudeRerank(
     [...withDesc, ...withoutDesc],
     n,
     signal.library_authors,
-    preferredSurnames
+    preferredSurnames,
+    knobs.libraryShare
   );
   return { picks: deck, heldBack };
 }
