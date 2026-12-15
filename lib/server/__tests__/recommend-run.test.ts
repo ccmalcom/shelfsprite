@@ -316,6 +316,59 @@ describe('runRecommend reroll (#135)', () => {
   });
 });
 
+describe('runRecommend recommendation mix (#192)', () => {
+  setupTestEnv();
+
+  async function setConstraints(
+    db: Awaited<ReturnType<typeof seeded>>['db'],
+    constraints: Record<string, unknown>
+  ) {
+    await db.delete(schema.userDirective).where(eq(schema.userDirective.userId, 'local'));
+    await db.insert(schema.userDirective).values({ userId: 'local', constraints });
+  }
+
+  async function authorsOf(db: Awaited<ReturnType<typeof seeded>>['db'], runId: string) {
+    const rows = await db
+      .select()
+      .from(schema.recommendations)
+      .where(eq(schema.recommendations.runId, runId));
+    return rows.map((r) => r.author);
+  }
+
+  // Leaving the most-read authors out of the searches changes which Open Library works
+  // need descriptions, so a URL the recording never saw answers empty instead of throwing.
+  const lenientFixtures = new Proxy(httpFixtures as Record<string, unknown>, {
+    get: (target, key: string) => target[key] ?? { status: 200, body: {} },
+  });
+
+  test("mostly new authors keeps the last deck's authors out of the next one", async () => {
+    const { db, close } = await seeded();
+    const restore = installHttpReplay(lenientFixtures as any);
+    const client = fakeClaude([
+      seedResponse,
+      rerankResponse([0, 1, 2]),
+      seedResponse,
+      rerankResponse([0, 1, 2]),
+    ] as any);
+    try {
+      await setConstraints(db, { author_variety: 'new' });
+      const first = (await runRecommend(db, client, 'local', opts())) as any;
+      const firstAuthors = await authorsOf(db, first.run_id);
+      expect(firstAuthors.length).toBeGreaterThan(0);
+      // One book per author within a deck.
+      expect(new Set(firstAuthors).size).toBe(firstAuthors.length);
+
+      const second = (await runRecommend(db, client, 'local', opts())) as any;
+      const secondAuthors = await authorsOf(db, second.run_id);
+      expect(secondAuthors.length).toBeGreaterThan(0);
+      expect(secondAuthors.filter((a) => firstAuthors.includes(a))).toEqual([]);
+    } finally {
+      restore();
+      await close();
+    }
+  });
+});
+
 describe('runRecommend cold start (QA 2026-10-30)', () => {
   setupTestEnv();
   let savedRps: string | undefined;

@@ -26,6 +26,7 @@ import {
   allowedLanguages,
   applyAuthorCaps,
   dedupKey,
+  DEFAULT_AUTHOR_CAPS,
   descriptionSeriesOk,
   EMPTY_DEDUP_KEY,
   fuzzyDuplicate,
@@ -36,6 +37,7 @@ import {
   languageOk,
   seriesOk,
   subjectHits,
+  type AuthorCaps,
 } from './recFilters';
 import { genreLabel } from './libraryShape';
 import { TOP_AUTHORS, TOP_SUBJECTS } from './recSignal';
@@ -407,7 +409,9 @@ export function assemble(
   // passes it; /similar and /discover keep the empty default.
   preferredAuthorSurnames: Set<string> = new Set(),
   // Only /discover passes this: authors the request named, exempt from MAX_PER_AUTHOR.
-  uncappedAuthorSurnames: Set<string> = new Set()
+  uncappedAuthorSurnames: Set<string> = new Set(),
+  // Only recommendRun passes this, from the reader's author variety (recMix.ts).
+  authorCaps: AuthorCaps = DEFAULT_AUTHOR_CAPS
 ): AssembledCandidate[] {
   const allowedLangs = allowedLanguages(signal.library_languages);
   // A Map, so values() yields Python's dict insertion order.
@@ -471,7 +475,8 @@ export function assemble(
       candidates.filter((c) => descriptionSeriesOk(c, signal.library_authors)),
       signal.library_authors,
       preferredAuthorSurnames,
-      uncappedAuthorSurnames
+      uncappedAuthorSurnames,
+      authorCaps
     ),
     cap
   );

@@ -8,6 +8,28 @@
  * fixtures/claude/prompts.json, so do not reflow or re-punctuate them casually.
  */
 import { readPreferences } from './preferences';
+import { readRecMix, type AuthorVariety } from './recMix';
+
+/** The reader's author variety (#192), as told to the seed-query step. */
+const AUTHOR_VARIETY_SEED: Record<Exclude<AuthorVariety, 'balanced'>, string> = {
+  new:
+    'The reader wants to discover authors they have not read: favor queries that ' +
+    'surface books by authors outside their library over more books by authors they ' +
+    'already know.',
+  familiar:
+    'The reader enjoys returning to authors they already know: queries that surface ' +
+    'more books by the authors of their loved books are welcome.',
+};
+
+/** The reader's author variety (#192), as told to the reranker. */
+const AUTHOR_VARIETY_RERANK: Record<Exclude<AuthorVariety, 'balanced'>, string> = {
+  new:
+    'the reader asked for mostly new-to-them authors. Prefer candidates by authors who ' +
+    'are not in their library, and do not pick two books by the same author.',
+  familiar:
+    'the reader enjoys more books by authors they already read. Candidates by authors ' +
+    'of their loved books are welcome, as long as they fit.',
+};
 import { modelFor } from './models';
 import type { AssembledCandidate } from './recAssemble';
 import { LOVED_SAMPLE, type RecSignal } from './recSignal';
@@ -302,6 +324,9 @@ export function buildSeedPrompt(signal: RecSignal, nQueries: number): PromptBloc
       pyJsonDumps(preferences.prefer_subjects) +
       '.';
   }
+  // Emitted only off the default, like the favorites above, so the pinned prompt holds.
+  const variety = readRecMix(signal.directive_constraints).author_variety;
+  if (variety !== 'balanced') steering += ' ' + AUTHOR_VARIETY_SEED[variety];
   // Emitted only when populated, like the favorites above (genreSuppression.ts).
   if (signal.genre_suppression.suppressed.length) {
     steering +=
@@ -386,6 +411,17 @@ export function userSteeringBlock(signal: RecSignal): string {
         'something else; treat it as a mild signal only, never a reason to drop the ' +
         'genre):\n' +
         pyJsonDumps(soft)
+    );
+  }
+  // The reader's author variety (#192), emitted only off the default.
+  const mix = readRecMix(signal.directive_constraints);
+  if (mix.author_variety !== 'balanced') {
+    lines.push('AUTHOR VARIETY: ' + AUTHOR_VARIETY_RERANK[mix.author_variety]);
+  }
+  if (!mix.continue_series) {
+    lines.push(
+      'SERIES: the reader does not want later books in a series, even one they have ' +
+        'started; prefer standalones and first books.'
     );
   }
   if (directiveText) {

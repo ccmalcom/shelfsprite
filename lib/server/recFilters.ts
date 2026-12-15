@@ -12,6 +12,17 @@ import { titleSim, STRONG_SIM } from './similarity';
 export const MAX_PER_AUTHOR = 2;
 export const MAX_LIBRARY_AUTHOR_SHARE = 0.4;
 
+/** The two author caps, per run. recMix.ts sets them from the reader's author variety. */
+export interface AuthorCaps {
+  maxPerAuthor: number;
+  libraryShare: number;
+}
+
+export const DEFAULT_AUTHOR_CAPS: AuthorCaps = {
+  maxPerAuthor: MAX_PER_AUTHOR,
+  libraryShare: MAX_LIBRARY_AUTHOR_SHARE,
+};
+
 /**
  * recommend._dedup_key. Python returns a (normalized title, surname) TUPLE and uses
  * it as a set/dict key; JS has no tuple keys, so it is flattened with a NUL
@@ -372,7 +383,9 @@ export function applyAuthorCaps<T extends { author?: string | null }>(
   // Authors the reader asked for BY NAME in a discovery request ("my next Scalzi read").
   // Unlike a standing favorite, the request itself says the deck should be their books,
   // so these skip MAX_PER_AUTHOR. Pass them as preferredAuthors too for the library trim.
-  uncappedAuthors: Set<string> = new Set()
+  uncappedAuthors: Set<string> = new Set(),
+  // The reader's author variety (#192); the defaults are the caps before it existed.
+  caps: AuthorCaps = DEFAULT_AUTHOR_CAPS
 ): T[] {
   const perAuthor = new Map<string, number>();
   const kept: T[] = [];
@@ -383,7 +396,7 @@ export function applyAuthorCaps<T extends { author?: string | null }>(
       // MAX_PER_AUTHOR is a QUALITY guard, not a weak-inference crutch, so preferred
       // authors are deliberately NOT exempt from it: a favorite does not make ten
       // books by one person a good deck.
-      if (n >= MAX_PER_AUTHOR) continue;
+      if (n >= caps.maxPerAuthor) continue;
       perAuthor.set(a, n + 1);
     }
     kept.push(c);
@@ -401,7 +414,7 @@ export function applyAuthorCaps<T extends { author?: string | null }>(
   // `total` stays kept.length, so maxLib is computed against the same denominator as
   // before and the budget for genuinely-library authors does not silently grow.
   // Python's int() truncates toward zero, unlike Math.round.
-  const maxLib = Math.max(1, Math.trunc(total * MAX_LIBRARY_AUTHOR_SHARE));
+  const maxLib = Math.max(1, Math.trunc(total * caps.libraryShare));
   if (lib.length > maxLib) return [...non, ...lib.slice(0, maxLib)];
   return kept;
 }
@@ -419,10 +432,11 @@ export function capDeckLibraryAuthors<T extends { author?: string | null }>(
   ordered: T[],
   n: number,
   libraryAuthors: Set<string>,
-  preferredAuthors: Set<string> = new Set()
+  preferredAuthors: Set<string> = new Set(),
+  libraryShare: number = MAX_LIBRARY_AUTHOR_SHARE
 ): T[] {
   const size = Math.min(n, ordered.length);
-  const maxLib = Math.max(1, Math.trunc(size * MAX_LIBRARY_AUTHOR_SHARE));
+  const maxLib = Math.max(1, Math.trunc(size * libraryShare));
   const isLib = (c: T) => {
     const a = surname(c.author ?? null);
     return libraryAuthors.has(a) && !preferredAuthors.has(a);
@@ -442,6 +456,44 @@ export function capDeckLibraryAuthors<T extends { author?: string | null }>(
     chosen.add(c);
   }
   return ordered.filter((c) => chosen.has(c));
+}
+
+/**
+ * "Mostly new authors" (#192): authors from the reader's last few decks go behind every
+ * other candidate, and only as many of them as it takes to keep `floor` candidates. A
+ * favorite author is never held back. Order is otherwise kept.
+ */
+export function deprioritizeRecentAuthors<T extends { author?: string | null }>(
+  candidates: T[],
+  recentAuthors: Set<string>,
+  floor: number,
+  preferredAuthors: Set<string> = new Set()
+): T[] {
+  if (!recentAuthors.size) return candidates;
+  const isRecent = (c: T) => {
+    const a = surname(c.author ?? null);
+    return a !== '' && recentAuthors.has(a) && !preferredAuthors.has(a);
+  };
+  const fresh = candidates.filter((c) => !isRecent(c));
+  const recent = candidates.filter(isRecent);
+  return [...fresh, ...recent.slice(0, Math.max(0, floor - fresh.length))];
+}
+
+/**
+ * The reader turned off "suggest the next book in series I've started" (#192): keep
+ * standalones and first books only. A position comes from the title's "(Series, #2)"
+ * marker when there is one, else from the description ("Book 2", "sequel to"). A book
+ * with no detectable position passes, as everywhere else in this module.
+ */
+export function onlySeriesStarts<T extends { title?: string | null; description?: string | null }>(
+  candidates: T[]
+): T[] {
+  return candidates.filter((c) => {
+    const info = seriesInfo(c.title ?? null);
+    if (info !== null) return info[1] <= 1;
+    const position = descriptionSeriesPosition(c.description ?? null);
+    return position === null || position <= 1;
+  });
 }
 
 /** Re-exported so this module stays the one import site for candidate predicates.
