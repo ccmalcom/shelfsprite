@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { withApi, ApiError, errorResponse } from '../http';
+import { withApi, ApiError, errorResponse, describeErrorForLog } from '../http';
 
 // Local mode in tests: no SUPABASE_* env vars are set (vitest env is clean of
 // them unless the shell leaks them — the beforeEach in auth.test.ts pattern is
@@ -67,5 +67,29 @@ describe('withApi', () => {
     });
     const res = await handler(new Request('http://x/api/adm'));
     expect(res.status).toBe(200);
+  });
+});
+
+describe('describeErrorForLog', () => {
+  it('puts the driver cause, with its code, right after the first line', () => {
+    const pgErr = Object.assign(new Error('sorry, too many clients already'), {
+      name: 'PostgresError',
+      code: '53300',
+    });
+    const err = new Error('Failed query: select 1\nparams: ', { cause: pgErr });
+    const lines = describeErrorForLog(err).split('\n');
+    expect(lines[0]).toBe('Failed query: select 1');
+    expect(lines[1]).toBe('cause: PostgresError [53300]: sorry, too many clients already');
+  });
+
+  it('returns the stack unchanged when there is no cause', () => {
+    const err = new Error('plain');
+    expect(describeErrorForLog(err)).toBe(err.stack);
+  });
+
+  it('stringifies non-Error values and non-Error causes', () => {
+    expect(describeErrorForLog('boom')).toBe('boom');
+    const err = new Error('outer', { cause: 'inner reason' });
+    expect(describeErrorForLog(err).split('\n')[1]).toBe('cause: inner reason');
   });
 });
