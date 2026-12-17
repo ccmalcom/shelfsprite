@@ -16,6 +16,7 @@ import {
 import { Button, Textarea, Card, Badge } from '@/components/ui';
 import DirectiveChat from '@/components/DirectiveChat';
 import FavoritesFields from '@/components/FavoritesFields';
+import RecommendationMix, { type RecommendationMixValue } from '@/components/RecommendationMix';
 
 function constraintChips(c: DirectiveConstraints): string[] {
   const chips: string[] = [];
@@ -77,6 +78,22 @@ export default function CustomInstructions({
     else delete merged.prefer_authors;
     if (next.subjects.length) merged.prefer_subjects = next.subjects;
     else delete merged.prefer_subjects;
+    setConstraints(merged);
+  }
+
+  // The recommendation mix (#192) rides in the same record for the same reason. Defaults
+  // are OMITTED, as cleanDirectiveConstraints stores them, so "Balanced" with series on
+  // adds no key and the empty-record check in save() still holds.
+  const mix: RecommendationMixValue = {
+    authorVariety: effectiveConstraints.author_variety ?? 'balanced',
+    continueSeries: effectiveConstraints.continue_series !== false,
+  };
+  function setMix(next: RecommendationMixValue): void {
+    const merged: DirectiveConstraints = { ...effectiveConstraints };
+    if (next.authorVariety !== 'balanced') merged.author_variety = next.authorVariety;
+    else delete merged.author_variety;
+    if (!next.continueSeries) merged.continue_series = false;
+    else delete merged.continue_series;
     setConstraints(merged);
   }
 
@@ -184,6 +201,7 @@ export default function CustomInstructions({
           onChange={setFavorites}
         />
       )}
+      {!isScreen && <RecommendationMix value={mix} disabled={!loaded} onChange={setMix} />}
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
@@ -214,9 +232,13 @@ export default function CustomInstructions({
             // cleanDirectiveConstraints drops the colliding favorite on save, which is
             // the documented hard-filter-outranks-soft-boost rule.
             const merged: DirectiveConstraints = { ...c };
-            const { prefer_authors, prefer_subjects } = effectiveConstraints;
+            // The recommendation mix is not in DISTILL_TOOL's schema either.
+            const { prefer_authors, prefer_subjects, author_variety, continue_series } =
+              effectiveConstraints;
             if (prefer_authors?.length) merged.prefer_authors = prefer_authors;
             if (prefer_subjects?.length) merged.prefer_subjects = prefer_subjects;
+            if (author_variety) merged.author_variety = author_variety;
+            if (continue_series === false) merged.continue_series = false;
             setConstraints(merged);
             setChatOpen(false);
           }}

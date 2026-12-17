@@ -197,3 +197,67 @@ describe('in the screen section', () => {
     expect(screen.getAllByText('From your library').length).toBeGreaterThan(0);
   });
 });
+
+describe('recommendation mix (#192)', () => {
+  it('saves author variety and the series switch with the rest of the record', async () => {
+    render(<CustomInstructions />);
+    fireEvent.click(screen.getByRole('radio', { name: /Mostly new authors/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /next book in series/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
+    expect(mockPut).toHaveBeenCalledWith({
+      nl_text: null,
+      constraints: { author_variety: 'new', continue_series: false },
+    });
+  });
+
+  it('reads a saved mix and omits the defaults when set back', async () => {
+    mockDirective = {
+      nl_text: 'No grimdark.',
+      constraints: { author_variety: 'familiar', continue_series: false },
+      updated_at: null,
+    };
+    render(<CustomInstructions />);
+    expect(
+      (screen.getByRole('radio', { name: /Authors I know/ }) as HTMLInputElement).checked
+    ).toBe(true);
+    expect(
+      (screen.getByRole('checkbox', { name: /next book in series/ }) as HTMLInputElement).checked
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole('radio', { name: /Balanced/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /next book in series/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
+    expect(mockPut).toHaveBeenCalledWith({ nl_text: 'No grimdark.', constraints: {} });
+  });
+
+  it('keeps the mix when a chat draft is applied', async () => {
+    mockDirective = {
+      nl_text: 'Old prose.',
+      constraints: { author_variety: 'new', continue_series: false },
+      updated_at: null,
+    };
+    render(<CustomInstructions />);
+    fireEvent.click(screen.getByRole('button', { name: 'Help me write this' }));
+    fireEvent.click(screen.getByRole('button', { name: 'apply-draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
+    expect(mockPut).toHaveBeenCalledWith({
+      nl_text: 'Distilled prose.',
+      constraints: {
+        exclude_subjects: ['grimdark'],
+        author_variety: 'new',
+        continue_series: false,
+      },
+    });
+  });
+
+  it('is not shown in the screen section', () => {
+    render(<CustomInstructions section="screen" />);
+    expect(screen.queryByRole('region', { name: 'Recommendation mix' })).toBeNull();
+  });
+});

@@ -315,6 +315,12 @@ are returned or stored.
   supported recommendation filters.
 - `preferences.ts` — the only reader of the reader's explicit favorites (`readPreferences`,
   `preferredAuthorSurnames`); `cleanDirectiveConstraints` in `directive.ts` is the only writer.
+- `recMix.ts` — the reader's recommendation mix (#192), stored on the directive's constraints
+  beside the favorites and only when not the default: `author_variety` (`familiar`, absent for
+  balanced, `new`) sets the per-author and library-author caps, whether the most-read authors
+  are searched, and whether authors from the last few decks are held back; `continue_series:
+false` keeps standalones and first books only. Read by `/recommend` alone; balanced with series
+  on is the behavior from before the setting existed, and its prompts are unchanged.
 - `preferenceSuggest.ts` — deterministic "suggest from your library" for the favorites editor,
   counted over loved books only. No Claude or catalog call.
 - `exclusions.ts` — the single definition of what a hard exclusion matches and therefore what a
