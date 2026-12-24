@@ -2,7 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { withApi, ApiError } from '@/lib/server/http';
 import { getDb, schema } from '@/lib/server/db';
 import { bookSummary, VALID_SHELVES } from '@/lib/server/books';
-import { effectiveRating, parseIdParam, pyList, todayIsoDate } from '@/lib/server/serialize';
+import { localDateOrToday } from '@/lib/server/localDate';
+import { effectiveRating, parseIdParam, pyList } from '@/lib/server/serialize';
 
 export const PATCH = withApi('/api/books/[id]/shelf', async (req, ctx) => {
   const raw = await req.json().catch(() => null);
@@ -31,8 +32,10 @@ export const PATCH = withApi('/api/books/[id]/shelf', async (req, ctx) => {
   }
   // Marking a book read is the only signal ShelfSprite has for WHEN it was read;
   // without this, every yearly goal and the year card stay empty. Never overwrite
-  // an existing date -- Goodreads import dates must survive.
-  const dateRead = shelf === 'read' && book.dateRead === null ? todayIsoDate() : book.dateRead;
+  // an existing date -- Goodreads import dates must survive. `today` is the reader's own
+  // calendar date: UTC would file a book finished on New Year's Eve under the next year.
+  const dateRead =
+    shelf === 'read' && book.dateRead === null ? localDateOrToday(raw?.today) : book.dateRead;
 
   await db
     .update(schema.books)

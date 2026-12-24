@@ -5,6 +5,7 @@
 
 import { getSupabaseClient } from '@/utils/supabase/client';
 import type { FeedbackStatus } from '@/lib/server/feedbackStatus';
+import { localIsoDate, type YearReviewData } from '@/lib/yearReview';
 
 /** Every route is served same-origin by Next route handlers under /api. */
 const API_BASE = '/api';
@@ -485,6 +486,9 @@ export const PROFILE_HIGHLIGHTS_KEY = 'profile-highlights';
 /** Shared SWR key for the reading-goals query (GET /goals). */
 export const GOALS_KEY = 'reading-goals';
 
+/** SWR key for one year's page. `visit` makes each opening its own request, see YearReview. */
+export const yearReviewKey = (year: number, visit: number) => ['year-review', year, visit] as const;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -627,7 +631,7 @@ export const api = {
 
   /** Move a book to another shelf (e.g. to-read -> currently-reading / read). */
   setBookShelf: (bookId: number, shelf: Shelf) =>
-    patch<BookFeedbackResult>(`/books/${bookId}/shelf`, { shelf }),
+    patch<BookFeedbackResult>(`/books/${bookId}/shelf`, { shelf, today: localIsoDate() }),
 
   /** Search Open Library + Google Books for the manual add-a-book picker. */
   catalogSearch: (q: string, limit = 8) =>
@@ -802,6 +806,14 @@ export const api = {
   // ── Reading goals ─────────────────────────────────────────────────────────
   listGoals: (year?: number) =>
     get<GoalsResponse>(year === undefined ? '/goals' : `/goals?year=${year}`),
+
+  /** The year page. `today` is the browser's date, which decides where a year ends. */
+  yearReview: (year: number, today: string) =>
+    get<YearReviewData>(`/year?year=${year}&today=${today}`),
+
+  /** Give read books a finish date. Unlike setBookFeedback this never dirties the profile. */
+  saveFinishDates: (dates: { id: number; date_read: string }[]) =>
+    patch<{ saved: number[] }>('/year/dates', { dates, today: localIsoDate() }),
 
   createGoal: (req: { year?: number; kind: GoalKind; subject?: string; target: number }) =>
     post<Goal>('/goals', req),

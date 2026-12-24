@@ -101,6 +101,9 @@ applied with drizzle-kit from `drizzle/`.
 - `goals.ts` — reading-goal vocabulary, counting rules and the year card's statistics
   (`countForGoal`, `yearStats`, `loadReadRows`). Progress is always recounted from persisted rows;
   there is no stored counter.
+- `yearReview.ts`, `yearGenre.ts`, `yearPages.ts` — the year page's facts, one genre per book from its
+  catalog subjects, and page counts looked up for books stored without one (never written back)
+- `localDate.ts` — accepts the browser's calendar date when it is within a day of UTC
 - `purge.ts` — transactional row-deletion primitives for profile, library, and account resets.
   It deletes enrichments before books for foreign-key safety.
 - `recs.ts` — recommendation response shaping, the rejection-reason vocabulary, and creation or

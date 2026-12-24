@@ -64,6 +64,7 @@ export const ACTIONS: Readonly<Record<string, ActivityAction>> = {
   'POST /api/discover': { action: 'discover_searched', label: 'Searched in Discover' },
   'POST /api/next-read': { action: 'next_read_picked', label: 'Picked a next read' },
   'POST /api/taste-signal': { action: 'taste_signal', label: 'Said more or less like this' },
+  'PATCH /api/year/dates': { action: 'finish_dates_added', label: 'Added finish dates' },
   'POST /api/goals': { action: 'goal_set', label: 'Set a reading goal' },
   'PATCH /api/goals/[id]': { action: 'goal_changed', label: 'Changed a reading goal' },
   'DELETE /api/goals/[id]': { action: 'goal_removed', label: 'Removed a reading goal' },
