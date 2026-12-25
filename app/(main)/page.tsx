@@ -22,6 +22,7 @@ import { Button, useToast } from '@/components/ui';
 import ReaderSprite from '@/components/ReaderSprite';
 import BookCover from '@/components/BookCover';
 import CurrentReads from '@/components/CurrentReads';
+import YearBanner from '@/components/YearBanner';
 import YearCard from '@/components/YearCard';
 import NextReadPromptModal, { type NextReadChoice } from '@/components/NextReadPromptModal';
 
@@ -140,6 +141,7 @@ export default function HomePage() {
       <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {displayName ? `${greeting}, ${displayName}.` : `${greeting}.`}
       </h1>
+      <YearBanner />
       <section className="home-hero" aria-labelledby="next-read-title">
         <div className="min-w-0">
           <p className="eyebrow">A little further into your next story</p>
